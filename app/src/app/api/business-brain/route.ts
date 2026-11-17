@@ -1,9 +1,14 @@
 import { AGENT_IDS, type AgentId } from "@/lib/agents";
-import { getActiveCompanyProfile } from "@/lib/active-company.server";
 import {
   OpenAIServiceError,
   runBusinessBrain,
 } from "@/lib/openai-business-brain";
+import {
+  AuthenticationRequiredError,
+  withActiveTenant,
+} from "@/lib/auth-context.server";
+import { TenantAccessError } from "@/lib/db/database";
+import { getActiveCompanyProfile } from "@/lib/active-company.server";
 
 const MAX_REQUEST_LENGTH = 4000;
 
@@ -15,19 +20,31 @@ function isAgentId(value: unknown): value is AgentId {
 }
 
 export async function POST(request: Request) {
+  try {
+    await withActiveTenant(async () => undefined);
+  } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return Response.json({ error: error.message }, { status: 401 });
+    }
+    if (error instanceof TenantAccessError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
+    throw error;
+  }
+
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return Response.json(
-      { error: "Le corps de la requete doit etre un JSON valide." },
+      { error: "Le corps de la requête doit être au format JSON valide." },
       { status: 400 },
     );
   }
 
   if (typeof body !== "object" || body === null) {
     return Response.json(
-      { error: "Le format de la requete est invalide." },
+      { error: "Le format de la requête est invalide." },
       { status: 400 },
     );
   }
@@ -40,7 +57,7 @@ export async function POST(request: Request) {
   ) {
     return Response.json(
       {
-        error: `La demande doit contenir entre 1 et ${MAX_REQUEST_LENGTH} caracteres.`,
+        error: `Votre demande doit contenir entre 1 et ${MAX_REQUEST_LENGTH} caractères.`,
       },
       { status: 400 },
     );
@@ -51,15 +68,16 @@ export async function POST(request: Request) {
     !isAgentId(data.preferredAgentId)
   ) {
     return Response.json(
-      { error: "L'agent selectionne n'existe pas." },
+      { error: "L’agent sélectionné n’existe pas." },
       { status: 400 },
     );
   }
 
   try {
+    const companyProfile = await getActiveCompanyProfile();
     const result = await runBusinessBrain(
       data.message,
-      getActiveCompanyProfile(),
+      companyProfile,
       isAgentId(data.preferredAgentId) ? data.preferredAgentId : undefined,
     );
 
@@ -78,12 +96,18 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return Response.json({ error: error.message }, { status: 401 });
+    }
+    if (error instanceof TenantAccessError) {
+      return Response.json({ error: error.message }, { status: 403 });
+    }
     if (error instanceof OpenAIServiceError) {
       return Response.json({ error: error.message }, { status: error.status });
     }
 
     return Response.json(
-      { error: "Une erreur est survenue pendant la generation de la reponse." },
+      { error: "Une erreur est survenue pendant la génération de la réponse." },
       { status: 502 },
     );
   }

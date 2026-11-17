@@ -8,6 +8,9 @@ import {
 } from "@/lib/agents";
 import type { CompanyProfile } from "@/lib/company-profile";
 import ChatMarkdown from "./ChatMarkdown";
+import AuthPanel from "./AuthPanel";
+import TenantSetup from "./TenantSetup";
+import TenantAdministration from "./TenantAdministration";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -22,6 +25,33 @@ interface BusinessBrainResponse {
     selectedAgents: AgentId[];
     humanApproval: { required: boolean };
   };
+}
+
+interface ApplicationSession {
+  user: { id: string; name: string; email: string; emailVerified: boolean };
+  tenants: { id: string; name: string; slug: string; role: string }[];
+  activeTenantId: string | null;
+}
+
+function isApplicationSession(value: unknown): value is ApplicationSession {
+  if (typeof value !== "object" || value === null) return false;
+  const data = value as Record<string, unknown>;
+  return (
+    typeof data.user === "object" &&
+    data.user !== null &&
+    typeof (data.user as Record<string, unknown>).email === "string" &&
+    Array.isArray(data.tenants) &&
+    data.tenants.every(
+      (tenant) =>
+        typeof tenant === "object" &&
+        tenant !== null &&
+        typeof (tenant as Record<string, unknown>).id === "string" &&
+        typeof (tenant as Record<string, unknown>).name === "string" &&
+        typeof (tenant as Record<string, unknown>).slug === "string" &&
+        typeof (tenant as Record<string, unknown>).role === "string",
+    ) &&
+    (data.activeTenantId === null || typeof data.activeTenantId === "string")
+  );
 }
 
 function isCompanyProfile(value: unknown): value is CompanyProfile {
@@ -61,7 +91,7 @@ function isBusinessBrainResponse(
     typeof mission.humanApproval === "object" &&
     mission.humanApproval !== null &&
     typeof (mission.humanApproval as Record<string, unknown>).required ===
-      "boolean"
+    "boolean"
   );
 }
 
@@ -92,6 +122,15 @@ const navItems = [
 
 type View = (typeof navItems)[number];
 
+const navLabels: Record<View, string> = {
+  Overview: "Vue d’ensemble",
+  "AI Agents": "Agents IA",
+  Departments: "Départements",
+  Workspace: "Espace de travail",
+  Analytics: "Analyses",
+  Settings: "Paramètres",
+};
+
 const navIcons: Record<View, string> = {
   Overview: "◫",
   "AI Agents": "✧",
@@ -101,8 +140,27 @@ const navIcons: Record<View, string> = {
   Settings: "⚙",
 };
 
+function formatRole(role: string) {
+  switch (role) {
+    case "owner":
+      return "Propriétaire";
+    case "admin":
+      return "Administrateur";
+    case "billing_admin":
+      return "Administrateur de facturation";
+    case "member":
+      return "Membre";
+    default:
+      return role;
+  }
+}
+
 export default function Home() {
+  const [appSession, setAppSession] = useState<ApplicationSession | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [sessionError, setSessionError] = useState("");
   const [active, setActive] = useState<View>("Overview");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(
     null,
   );
@@ -115,27 +173,104 @@ export default function Home() {
   useEffect(() => {
     const controller = new AbortController();
 
+    async function loadSession() {
+      try {
+        const response = await fetch("/api/session", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (response.status === 401) {
+          setAppSession(null);
+          return;
+        }
+        if (!response.ok) throw new Error("Impossible de charger la session.");
+        const value: unknown = await response.json();
+        if (!isApplicationSession(value)) {
+          throw new Error("La session reçue est invalide.");
+        }
+        setAppSession(value);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSessionError(
+            error instanceof Error ? error.message : "Erreur de session.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) setSessionLoaded(true);
+      }
+    }
+
     async function loadCompanyProfile() {
+      if (!appSession?.activeTenantId) return;
       try {
         const response = await fetch("/api/company-profile", {
           signal: controller.signal,
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          const payload: unknown = await response.json().catch(() => null);
+          const message =
+            typeof payload === "object" &&
+              payload !== null &&
+              "error" in payload &&
+              typeof payload.error === "string"
+              ? payload.error
+              : "Impossible de charger le profil de l'entreprise.";
+          throw new Error(message);
+        }
 
         const profile: unknown = await response.json();
-        if (isCompanyProfile(profile)) setCompanyProfile(profile);
-      } catch {
-        if (!controller.signal.aborted) setCompanyProfile(null);
+        if (!isCompanyProfile(profile)) {
+          throw new Error("Le profil de l'entreprise est invalide.");
+        }
+        setCompanyProfile(profile);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setCompanyProfile(null);
+          setRequestError(
+            error instanceof Error ? error.message : "Erreur de profil.",
+          );
+        }
       }
     }
 
+    void loadSession();
     void loadCompanyProfile();
     return () => controller.abort();
-  }, []);
+  }, [appSession?.activeTenantId]);
+
+  if (!sessionLoaded) {
+    return (
+      <main style={styles.authLoading}>
+        <p>Chargement de votre espace sécurisé…</p>
+      </main>
+    );
+  }
+  if (sessionError) {
+    return (
+      <main style={styles.authLoading}>
+        <p role="alert">{sessionError}</p>
+        <button type="button" onClick={() => window.location.reload()} style={styles.outlineButton}>
+          Réessayer
+        </button>
+      </main>
+    );
+  }
+  if (!appSession) {
+    return <AuthPanel onAuthenticated={() => window.location.reload()} />;
+  }
+  if (!appSession.tenants.length || !appSession.activeTenantId) {
+    return (
+      <TenantSetup
+        email={appSession.user.email}
+        tenants={appSession.tenants}
+      />
+    );
+  }
 
   function selectAgent(agentId: AgentId) {
     setSelectedAgent(agentId);
     setActive("Workspace");
+    setMenuOpen(false);
   }
 
   async function sendMessage() {
@@ -161,22 +296,22 @@ export default function Home() {
       try {
         payload = await response.json();
       } catch {
-        throw new Error("La reponse du serveur est illisible.");
+        throw new Error("La réponse du serveur est illisible.");
       }
 
       if (!response.ok) {
         const errorMessage =
           typeof payload === "object" &&
-          payload !== null &&
-          "error" in payload &&
-          typeof payload.error === "string"
+            payload !== null &&
+            "error" in payload &&
+            typeof payload.error === "string"
             ? payload.error
             : "Le Business Brain n'a pas pu traiter la demande.";
         throw new Error(errorMessage);
       }
 
       if (!isBusinessBrainResponse(payload)) {
-        throw new Error("La reponse du Business Brain est invalide.");
+        throw new Error("La réponse du Business Brain est invalide.");
       }
 
       setMessages((previous) => [
@@ -199,6 +334,36 @@ export default function Home() {
     }
   }
 
+  async function changeTenant(tenantId: string) {
+    const response = await fetch("/api/tenants", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId }),
+    });
+    if (!response.ok) {
+      const payload: unknown = await response.json().catch(() => null);
+      setRequestError(
+        typeof payload === "object" &&
+          payload !== null &&
+          "error" in payload &&
+          typeof payload.error === "string"
+          ? payload.error
+          : "Impossible de changer d'entreprise.",
+      );
+      return;
+    }
+    window.location.reload();
+  }
+
+  async function signOut() {
+    const response = await fetch("/api/auth/sign-out", { method: "POST" });
+    if (!response.ok) {
+      setRequestError("La déconnexion n'a pas pu être effectuée.");
+      return;
+    }
+    window.location.reload();
+  }
+
   const agentCards = AGENT_IDS.map((agentId) => {
     const agent = AGENT_PROFILES[agentId];
     const presentation = agentPresentation[agentId];
@@ -207,7 +372,7 @@ export default function Home() {
       <button
         key={agent.name}
         type="button"
-        aria-label={`Select ${agent.name} for Workspace`}
+        aria-label={`Sélectionner ${agent.name} dans l’espace de travail`}
         onClick={() => selectAgent(agentId)}
         style={styles.agentCard}
       >
@@ -224,9 +389,9 @@ export default function Home() {
         <p style={styles.agentRole}>{agent.role}</p>
         <div style={styles.agentFooter}>
           <span>
-            <span style={styles.onlineDot} /> Available
+            <span style={styles.onlineDot} /> Disponible
           </span>
-          <span style={{ color: "#C6A15B" }}>Select ↗</span>
+          <span style={{ color: "#C6A15B" }}>Sélectionner ↗</span>
         </div>
       </button>
     );
@@ -236,7 +401,7 @@ export default function Home() {
     const agent = AGENT_PROFILES[agentId];
 
     return (
-      <div key={number} style={styles.department}>
+      <div key={number} className="osr-department-row" style={styles.department}>
         <span style={styles.departmentNumber}>{number}</span>
         <span style={styles.departmentName}>{agent.department}</span>
         <button
@@ -246,28 +411,43 @@ export default function Home() {
         >
           {agent.name}
         </button>
-        <span style={styles.departmentCount}>1 agent</span>
+        <span style={styles.departmentCount}>1 agent IA</span>
       </div>
     );
   });
 
   return (
-    <main style={styles.app}>
-      <aside style={styles.sidebar}>
+    <main className="osr-app" style={styles.app}>
+      {menuOpen && (
+        <button
+          type="button"
+          className="osr-menu-backdrop"
+          aria-label="Fermer le menu"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <aside
+        id="osr-navigation"
+        className={`osr-sidebar${menuOpen ? " is-open" : ""}`}
+        style={styles.sidebar}
+      >
         <div style={styles.logo}>
           <div style={styles.logoMark}>Ø</div>
           <div>
-            <div style={styles.logoName}>OSR<span style={{color:"#C6A15B"}}>-AI</span></div>
-            <div style={styles.logoCaption}>INTELLIGENCE SYSTEM</div>
+            <div style={styles.logoName}>OSR<span style={{ color: "#C6A15B" }}>-AI</span></div>
+            <div style={styles.logoCaption}>SYSTÈME D’INTELLIGENCE</div>
           </div>
         </div>
 
-        <div style={styles.navLabel}>MAIN MENU</div>
+        <div style={styles.navLabel}>MENU PRINCIPAL</div>
 
         {navItems.map((item) => (
           <button
             key={item}
-            onClick={() => setActive(item)}
+            onClick={() => {
+              setActive(item);
+              setMenuOpen(false);
+            }}
             type="button"
             style={{
               ...styles.navItem,
@@ -275,7 +455,7 @@ export default function Home() {
             }}
           >
             <span>{navIcons[item]}</span>
-            {item}
+            {navLabels[item]}
             {item === "AI Agents" && (
               <span style={styles.navCount}>{AGENT_IDS.length}</span>
             )}
@@ -285,35 +465,65 @@ export default function Home() {
         <div style={styles.sidebarBottom}>
           <div style={styles.systemBox}>
             <div style={styles.onlineDot} />
-            <span>All systems operational</span>
+            <span>Tous les systèmes sont opérationnels</span>
           </div>
           <div style={styles.profile}>
             <div style={styles.avatar}>OSR</div>
             <div>
               <div style={styles.profileName}>
-                {companyProfile?.name ?? "Company profile"}
+                {companyProfile?.name ?? "Aucun espace sélectionné"}
               </div>
-              <div style={styles.profileRole}>Active company profile</div>
+              <div style={styles.profileRole}>
+                {appSession.user.email}
+              </div>
             </div>
           </div>
         </div>
       </aside>
 
-      <section style={styles.main}>
-        <header style={styles.header}>
+      <section className="osr-main" style={styles.main}>
+        <header className="osr-header" style={styles.header}>
+          <button
+            type="button"
+            className="osr-mobile-menu-button"
+            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-controls="osr-navigation"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
           <div>
-            <div style={styles.breadcrumb}>OSR-AI / {active}</div>
-            <h1 style={styles.pageTitle}>{active}</h1>
+            <div style={styles.breadcrumb}>OSR-AI / {navLabels[active]}</div>
+            <h1 style={styles.pageTitle}>{navLabels[active]}</h1>
           </div>
-          <div style={styles.headerRight}>
-            <div style={styles.status}>
+          <div className="osr-header-right" style={styles.headerRight}>
+            <select
+              className="osr-tenant-switcher"
+              aria-label="Entreprise active"
+              value={appSession.activeTenantId ?? ""}
+              onChange={(event) => void changeTenant(event.target.value)}
+              style={styles.tenantSwitcher}
+            >
+              {appSession.tenants.map((tenant) => (
+                <option key={tenant.id} value={tenant.id}>
+                  {tenant.name} · {formatRole(tenant.role)}
+                </option>
+              ))}
+            </select>
+            <div className="osr-system-status" style={styles.status}>
               <span style={styles.onlineDot} />
-              SYSTEM ONLINE
+              SYSTÈME EN LIGNE
             </div>
-            <button type="button" aria-label="Search" style={styles.headerButton}>⌕</button>
+            <button className="osr-sign-out" type="button" onClick={() => void signOut()} style={styles.signOutButton}>
+              Déconnexion
+            </button>
+            <button type="button" aria-label="Rechercher" style={styles.headerButton}>⌕</button>
             <button
               type="button"
-              aria-label="Open Settings"
+              aria-label="Ouvrir les paramètres"
               onClick={() => setActive("Settings")}
               style={styles.headerButton}
             >
@@ -322,36 +532,36 @@ export default function Home() {
           </div>
         </header>
 
-        <div style={styles.content}>
+        <div className="osr-content" style={styles.content}>
           {active === "Overview" && (
             <>
-              <section style={styles.hero}>
-                <div>
+              <section className="osr-hero" style={styles.hero}>
+                <div className="osr-hero-copy">
                   <div style={styles.eyebrow}>
                     <span style={{ color: "#C6A15B" }}>✦</span>
-                    PREMIUM AI BUSINESS WORKSPACE
+                    ESPACE DE TRAVAIL PROFESSIONNEL AVEC IA
                   </div>
                   <h2 style={styles.heroTitle}>
-                    Your business.
+                    Votre entreprise.
                     <br />
-                    <span style={{ color: "#C6A15B" }}>Your intelligence.</span>
+                    <span style={{ color: "#C6A15B" }}>Votre intelligence.</span>
                   </h2>
                   <p style={styles.heroText}>
-                    Centralisez vos operations, pilotez vos agents IA
-                    et developpez votre activite depuis un espace unique.
+                    Centralisez vos opérations, pilotez vos agents IA
+                    et développez votre activité depuis un espace unique.
                   </p>
                 </div>
-                <div style={styles.heroOrb}>
+                <div className="osr-hero-orb" style={styles.heroOrb}>
                   <div style={styles.orbInner}>ØSR</div>
                 </div>
               </section>
 
-              <div style={styles.stats}>
+              <div className="osr-stats" style={styles.stats}>
                 {[
-                  [String(AGENT_IDS.length), "AI AGENTS", `+${departments.length} departments`],
-                  [String(departments.length).padStart(2, "0"), "DEPARTMENTS", "Business divisions"],
-                  ["24/7", "AVAILABILITY", "Always operational"],
-                  ["01", "WORKSPACE", "Centralized platform"],
+                  [String(AGENT_IDS.length), "AGENTS IA", `${departments.length} départements`],
+                  [String(departments.length).padStart(2, "0"), "DÉPARTEMENTS", "Pôles d’activité"],
+                  ["24/7", "DISPONIBILITÉ", "Toujours opérationnel"],
+                  ["01", "ESPACE DE TRAVAIL", "Plateforme centralisée"],
                 ].map(([value, label, detail]) => (
                   <div key={label} style={styles.statCard}>
                     <div style={styles.statValue}>{value}</div>
@@ -361,82 +571,82 @@ export default function Home() {
                 ))}
               </div>
 
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>INTELLIGENCE NETWORK</div>
-                  <h2 style={styles.sectionTitle}>Your AI Agents</h2>
+                  <div style={styles.sectionEyebrow}>RÉSEAU D’INTELLIGENCE</div>
+                  <h2 style={styles.sectionTitle}>Vos agents IA</h2>
                 </div>
                 <button
                   type="button"
                   style={styles.outlineButton}
                   onClick={() => setActive("AI Agents")}
                 >
-                  View all agents →
+                  Voir tous les agents →
                 </button>
               </div>
 
-              <div style={styles.agentGrid}>{agentCards}</div>
+              <div className="osr-agent-grid" style={styles.agentGrid}>{agentCards}</div>
 
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>BUSINESS ORGANIZATION</div>
-                  <h2 style={styles.sectionTitle}>Departments</h2>
+                  <div style={styles.sectionEyebrow}>ORGANISATION DE L’ENTREPRISE</div>
+                  <h2 style={styles.sectionTitle}>Départements</h2>
                 </div>
               </div>
 
-              <div style={styles.departmentList}>{departmentRows}</div>
+              <div className="osr-department-list" style={styles.departmentList}>{departmentRows}</div>
             </>
           )}
 
           {active === "AI Agents" && (
             <>
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>INTELLIGENCE NETWORK</div>
-                  <h2 style={styles.sectionTitle}>Your AI Agents</h2>
+                  <div style={styles.sectionEyebrow}>RÉSEAU D’INTELLIGENCE</div>
+                  <h2 style={styles.sectionTitle}>Vos agents IA</h2>
                 </div>
               </div>
-              <div style={styles.agentGrid}>{agentCards}</div>
+              <div className="osr-agent-grid" style={styles.agentGrid}>{agentCards}</div>
             </>
           )}
 
           {active === "Departments" && (
             <>
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>BUSINESS ORGANIZATION</div>
-                  <h2 style={styles.sectionTitle}>Departments</h2>
+                  <div style={styles.sectionEyebrow}>ORGANISATION DE L’ENTREPRISE</div>
+                  <h2 style={styles.sectionTitle}>Départements</h2>
                 </div>
               </div>
-              <div style={styles.departmentList}>{departmentRows}</div>
+              <div className="osr-department-list" style={styles.departmentList}>{departmentRows}</div>
             </>
           )}
 
           {active === "Workspace" && (
-            <section style={styles.brain}>
-              <div style={styles.brainHeader}>
+            <section className="osr-brain" style={styles.brain}>
+              <div className="osr-brain-header" style={styles.brainHeader}>
                 <div>
-                  <div style={styles.sectionEyebrow}>OSR INTELLIGENCE</div>
-                  <h2 style={styles.sectionTitle}>AI Command Center</h2>
+                  <div style={styles.sectionEyebrow}>INTELLIGENCE OSR</div>
+                  <h2 style={styles.sectionTitle}>Centre de commande IA</h2>
                 </div>
                 <span style={styles.status}>
-                  <span style={styles.onlineDot} /> READY
+                  <span style={styles.onlineDot} /> PRÊT
                 </span>
               </div>
 
               <div style={styles.selectedAgent}>
                 {selectedAgent
-                  ? `Agent selectionne : ${AGENT_PROFILES[selectedAgent].name}`
-                  : "Le Business Brain selectionnera les agents adaptes a votre demande."}
+                  ? `Agent sélectionné : ${AGENT_PROFILES[selectedAgent].name}`
+                  : "Le Business Brain sélectionnera les agents adaptés à votre demande."}
               </div>
 
-              <div style={styles.chat}>
+              <div className="osr-chat" style={styles.chat}>
                 {messages.length === 0 ? (
                   <div style={styles.emptyChat}>
                     <div style={{ fontSize: 30, color: "#C6A15B" }}>✧</div>
-                    <h3 style={{ color: "#F5F0E8" }}>How can OSR help you?</h3>
+                    <h3 style={{ color: "#F5F0E8" }}>Comment OSR peut-il vous aider ?</h3>
                     <p style={{ color: "#8995A8" }}>
-                      Posez une question ou decrivez votre prochain projet.
+                      Posez une question ou décrivez votre prochain projet.
                     </p>
                   </div>
                 ) : (
@@ -444,7 +654,7 @@ export default function Home() {
                     <div key={index} style={styles.message}>
                       <span style={{ color: "#C6A15B" }}>
                         {message.role === "user"
-                          ? "YOU"
+                          ? "VOUS"
                           : `OSR-AI${message.selectedAgents ? ` · ${message.selectedAgents.map((agentId) => AGENT_PROFILES[agentId].name).join(", ")}` : ""}`}
                       </span>
                       {message.role === "assistant" ? (
@@ -469,12 +679,12 @@ export default function Home() {
                 )}
                 {isSending && (
                   <p role="status" style={styles.loadingMessage}>
-                    Le Business Brain prepare une reponse...
+                    Le Business Brain prépare une réponse…
                   </p>
                 )}
               </div>
 
-              <div style={styles.inputArea}>
+              <div className="osr-input-area" style={styles.inputArea}>
                 <input
                   value={prompt}
                   disabled={isSending}
@@ -482,7 +692,7 @@ export default function Home() {
                   onKeyDown={(event) => {
                     if (event.key === "Enter") void sendMessage();
                   }}
-                  placeholder="Describe your business objective..."
+                  placeholder="Décrivez l’objectif de votre entreprise…"
                   style={styles.input}
                 />
                 <button
@@ -491,11 +701,11 @@ export default function Home() {
                   disabled={isSending || !prompt.trim()}
                   style={styles.sendButton}
                 >
-                  {isSending ? "SENDING..." : "SEND ↗"}
+                  {isSending ? "ENVOI…" : "ENVOYER ↗"}
                 </button>
               </div>
               <p style={styles.disclaimer}>
-                Les recommandations sont generees avec OpenAI. Toute action
+                Les recommandations sont générées avec OpenAI. Toute action
                 externe reste soumise a une validation humaine.
               </p>
             </section>
@@ -503,22 +713,22 @@ export default function Home() {
 
           {active === "Analytics" && (
             <>
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>BUSINESS INTELLIGENCE</div>
-                  <h2 style={styles.sectionTitle}>Analytics</h2>
+                  <div style={styles.sectionEyebrow}>INTELLIGENCE D’AFFAIRES</div>
+                  <h2 style={styles.sectionTitle}>Analyses</h2>
                 </div>
               </div>
               <p style={styles.pageDescription}>
-                Donnees de configuration disponibles et indicateurs qui ne
-                peuvent pas encore etre mesures.
+                Données de configuration disponibles et indicateurs qui ne
+                peuvent pas encore être mesurés.
               </p>
-              <h3 style={styles.subsectionTitle}>Available configuration data</h3>
-              <div style={styles.infoGrid}>
+              <h3 style={styles.subsectionTitle}>Données de configuration disponibles</h3>
+              <div className="osr-info-grid" style={styles.infoGrid}>
                 {[
-                  ["AI agents", String(AGENT_IDS.length), "Agents configured in the application"],
-                  ["Departments", String(departments.length), "Departments configured in the application"],
-                  ["Workspaces", "1", "Configured workspace"],
+                  ["Agents IA", String(AGENT_IDS.length), "Agents configurés dans l’application"],
+                  ["Départements", String(departments.length), "Départements configurés dans l’application"],
+                  ["Espaces de travail", "1", "Espace configuré"],
                 ].map(([label, value, detail]) => (
                   <div key={label} style={styles.infoCard}>
                     <div style={styles.infoLabel}>{label}</div>
@@ -527,19 +737,19 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <h3 style={styles.subsectionTitle}>Not available yet</h3>
-              <div style={styles.infoGrid}>
+              <h3 style={styles.subsectionTitle}>Données pas encore disponibles</h3>
+              <div className="osr-info-grid" style={styles.infoGrid}>
                 {[
-                  "Agent usage and activity",
-                  "Conversation volume",
-                  "Business performance and conversions",
+                  "Utilisation et activité des agents",
+                  "Volume de conversations",
+                  "Performances et conversions de l’entreprise",
                 ].map((metric) => (
                   <div key={metric} style={styles.unavailableCard}>
                     <div style={styles.infoLabel}>{metric}</div>
-                    <div style={styles.unavailableValue}>Not available</div>
+                    <div style={styles.unavailableValue}>Non disponible</div>
                     <div style={styles.infoDetail}>
-                      Requires the AI engine and data integrations, which are
-                      not connected yet.
+                      Nécessite le moteur d’IA et des intégrations de données,
+                      qui ne sont pas encore connectés.
                     </div>
                   </div>
                 ))}
@@ -549,45 +759,55 @@ export default function Home() {
 
           {active === "Settings" && (
             <>
-              <div style={styles.sectionHeading}>
+              <div className="osr-section-heading" style={styles.sectionHeading}>
                 <div>
-                  <div style={styles.sectionEyebrow}>APPLICATION CONFIGURATION</div>
-                  <h2 style={styles.sectionTitle}>Settings</h2>
+                  <div style={styles.sectionEyebrow}>CONFIGURATION DE L’APPLICATION</div>
+                  <h2 style={styles.sectionTitle}>Paramètres</h2>
                 </div>
               </div>
               <p style={styles.pageDescription}>
-                Current application configuration and integration status.
+                Configuration actuelle de l’application et état des intégrations.
               </p>
-              <div style={styles.settingsList}>
+              <div className="osr-settings-list" style={styles.settingsList}>
                 {[
-                  ["Application", "OSR-AI", "Intelligence System"],
+                  ["Application", "OSR-AI", "Système d’intelligence"],
                   [
-                    "Company profile",
-                    companyProfile?.name ?? "Loading profile...",
+                    "Profil de l’entreprise",
+                    companyProfile?.name ?? "Aucun espace sélectionné",
                     companyProfile?.services.join(" · ") ?? "",
                   ],
                   [
-                    "Delivery model",
-                    companyProfile?.deliveryModel ?? "Loading profile...",
-                    "Current active company profile",
+                    "Modèle de prestation",
+                    companyProfile?.deliveryModel ?? "Non configuré",
+                    "Aucun profil d’entreprise n’est actif.",
                   ],
-                  ["Appearance", "Dark theme", "Gold accent"],
-                  ["AI engine", "OpenAI", "Server-side integration via OPENAI_API_KEY"],
-                  ["Integrations", "Not connected", "Planned for a future step"],
+                  ["Apparence", "Thème sombre", "Accent doré"],
+                  ["Moteur d’IA", "OpenAI", "Intégration côté serveur via OPENAI_API_KEY"],
+                  ["Intégrations", "Non connectées", "Prévues pour une prochaine étape"],
                 ].map(([label, value, detail]) => (
-                  <div key={label} style={styles.settingRow}>
+                  <div key={label} className="osr-setting-row" style={styles.settingRow}>
                     <span style={styles.infoLabel}>{label}</span>
                     <span style={styles.settingValue}>{value}</span>
                     <span style={styles.infoDetail}>{detail}</span>
                   </div>
                 ))}
               </div>
+              <TenantAdministration
+                key={`${companyProfile?.id ?? "profile"}:${companyProfile?.name ?? ""}`}
+                profile={companyProfile}
+                role={
+                  appSession.tenants.find(
+                    (tenant) => tenant.id === appSession.activeTenantId,
+                  )?.role ?? "member"
+                }
+                onProfileChange={setCompanyProfile}
+              />
             </>
           )}
 
-          <footer style={styles.footer}>
+          <footer className="osr-footer" style={styles.footer}>
             <span>OSR-AI © 2026</span>
-            <span>YOUR BUSINESS. YOUR AI. YOUR FUTURE.</span>
+            <span>VOTRE ENTREPRISE. VOTRE IA. VOTRE AVENIR.</span>
           </footer>
         </div>
       </section>
@@ -596,6 +816,16 @@ export default function Home() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
+  authLoading: {
+    minHeight: "100vh",
+    display: "grid",
+    placeContent: "center",
+    justifyItems: "center",
+    gap: 12,
+    background: "#080D18",
+    color: "#8995A8",
+    fontFamily: "Arial, sans-serif",
+  },
   app: {
     minHeight: "100vh",
     display: "flex",
@@ -644,7 +874,7 @@ const styles: Record<string, React.CSSProperties> = {
   navActive: {
     background: "#18243A",
     color: "#C6A15B",
-    borderLeft: "2px solid #C6A15B",
+    boxShadow: "inset 2px 0 #C6A15B",
   },
   navCount: {
     marginLeft: "auto",
@@ -702,6 +932,23 @@ const styles: Record<string, React.CSSProperties> = {
   breadcrumb: { color: "#8995A8", fontSize: 10, marginBottom: 7 },
   pageTitle: { fontSize: 19, margin: 0, fontWeight: 600 },
   headerRight: { display: "flex", gap: 12, alignItems: "center" },
+  tenantSwitcher: {
+    maxWidth: 240,
+    background: "#121C2D",
+    border: "1px solid #28374B",
+    borderRadius: 8,
+    color: "#F5F0E8",
+    padding: 10,
+  },
+  signOutButton: {
+    background: "transparent",
+    border: "1px solid #28374B",
+    borderRadius: 8,
+    color: "#8995A8",
+    padding: 10,
+    cursor: "pointer",
+    fontSize: 10,
+  },
   status: {
     display: "flex",
     alignItems: "center",
@@ -805,7 +1052,8 @@ const styles: Record<string, React.CSSProperties> = {
   agentIcon: {
     width: 36,
     height: 36,
-    border: "1px solid",
+    borderWidth: 1,
+    borderStyle: "solid",
     borderRadius: 9,
     display: "grid",
     placeItems: "center",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { OSR_CONSEIL_PROFILE } from "./companies/osr-conseil.js";
+import { TEST_COMPANY_PROFILE } from "./company-profile.fixtures.js";
 import { runBusinessBrain } from "./openai-business-brain.js";
 
 test(
@@ -9,7 +9,7 @@ test(
   async () => {
     const result = await runBusinessBrain(
       "Reponds en incluant exactement le marqueur OSR-OPENAI-OK dans ta reponse.",
-      OSR_CONSEIL_PROFILE,
+      TEST_COMPANY_PROFILE,
     );
 
     assert.equal(result.mission.analysisMethod, "external-engine");

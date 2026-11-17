@@ -221,6 +221,10 @@ test("bloque une action externe jusqu'à approbation humaine", async () => {
   const plan = await prepareMission("Envoie la campagne marketing au client.");
 
   assert.equal(plan.humanApproval.status, "pending");
+  assert.equal(
+    plan.humanApproval.reason,
+    "L’action demandée peut avoir des conséquences externes.",
+  );
   assert.equal(isMissionAuthorized(plan), false);
   assert.equal(isMissionAuthorized(approveMission(plan, "Responsable")), true);
 });

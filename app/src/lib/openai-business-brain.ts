@@ -103,7 +103,7 @@ async function requestOpenAI(
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new OpenAIServiceError(
-      "Le service OpenAI n'est pas configure cote serveur.",
+      "Le service OpenAI n’est pas configuré côté serveur.",
       503,
     );
   }
@@ -125,7 +125,7 @@ async function requestOpenAI(
 
   if (!response.ok) {
     throw new OpenAIServiceError(
-      "OpenAI n'a pas pu traiter la demande.",
+      "Le service OpenAI n’a pas pu traiter la demande.",
       response.status === 429 ? 503 : 502,
     );
   }
@@ -134,7 +134,7 @@ async function requestOpenAI(
   const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) {
     throw new OpenAIServiceError(
-      "OpenAI a retourne une reponse vide ou invalide.",
+      "Le service OpenAI a renvoyé une réponse vide ou invalide.",
       502,
     );
   }
@@ -188,7 +188,7 @@ class OpenAIIntentAnalyzer implements IntentAnalyzer {
       parsed = JSON.parse(selection);
     } catch {
       throw new OpenAIServiceError(
-        "OpenAI a retourne une analyse de routage invalide.",
+        "Le service OpenAI a renvoyé une analyse de routage invalide.",
         502,
       );
     }
@@ -199,7 +199,7 @@ class OpenAIIntentAnalyzer implements IntentAnalyzer {
       Array.isArray(parsed)
     ) {
       throw new OpenAIServiceError(
-        "OpenAI a retourne une analyse de routage invalide.",
+        "Le service OpenAI a renvoyé une analyse de routage invalide.",
         502,
       );
     }
@@ -218,7 +218,7 @@ class OpenAIIntentAnalyzer implements IntentAnalyzer {
       !result.selectedAgents.every(isAgentId)
     ) {
       throw new OpenAIServiceError(
-        "OpenAI a retourne une selection d'agents invalide.",
+        "Le service OpenAI a renvoyé une sélection d’agents invalide.",
         502,
       );
     }
@@ -262,7 +262,7 @@ function agentInstructions(agentId: AgentId): string {
 
 export async function runBusinessBrain(
   request: string,
-  companyProfile: CompanyProfile,
+  companyProfile: CompanyProfile | null,
   preferredAgentId?: AgentId,
 ): Promise<BusinessBrainResult> {
   const companyContext = formatCompanyContext(companyProfile);

@@ -4,7 +4,14 @@ export const UNIVERSAL_BUSINESS_CONTEXT = `Contexte universel OSR-AI : traite ch
 
 Utilise uniquement les informations effectivement fournies. N'invente pas de donnees d'entreprise, de taille d'equipe, de localisation, de clientele, de tarifs, de marges, de capacite, de performances passees, de budget ou de resultats existants. Distingue clairement les faits confirmes, les hypotheses a valider et les informations manquantes. Une hypothese ne doit jamais etre presentee comme un fait etabli.`;
 
-export function formatCompanyContext(profile: CompanyProfile): string {
+export function formatCompanyContext(profile: CompanyProfile | null): string {
+	if (!profile) {
+		return [
+			"No company profile is active for this request.",
+			"Do not infer a company or invent company-specific facts; use only information explicitly provided by the user.",
+		].join("\n");
+	}
+
 	const confirmedInformation = [
 		`Poles d'activite et services : ${profile.services.join("; ")}.`,
 		...(profile.deliveryModel

@@ -355,7 +355,7 @@ function approvalForRequest(request: string): HumanApproval {
       required: true,
       status: "pending",
       reason: externalAction
-        ? `L'action « ${externalAction} » peut produire un effet externe.`
+        ? "L’action demandée peut avoir des conséquences externes."
         : "La demande mentionne des données sensibles.",
     };
   }

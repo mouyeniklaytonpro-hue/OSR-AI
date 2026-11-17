@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AGENT_IDS, AGENT_PROFILES } from "./agents.js";
-import { OSR_AUTO_PROFILE } from "./companies/osr-auto.js";
-import { OSR_CONSEIL_PROFILE } from "./companies/osr-conseil.js";
+import {
+  SECOND_TEST_COMPANY_PROFILE,
+  TEST_COMPANY_PROFILE,
+} from "./company-profile.fixtures.js";
 import {
   OpenAIServiceError,
   runBusinessBrain,
@@ -55,7 +57,7 @@ async function withMockedRouterResponse(
   }
 }
 
-test("coordinates selected agents with OSR context and factual guardrails", async () => {
+test("coordinates selected agents with generic company context and factual guardrails", async () => {
   const originalApiKey = process.env.OPENAI_API_KEY;
   const originalFetch = globalThis.fetch;
   const calls: Array<{ role: string; content: string }[]> = [];
@@ -74,7 +76,7 @@ test("coordinates selected agents with OSR context and factual guardrails", asyn
           rationale: "La demande combine visibilité et création de contenu.",
         })
       : systemMessage.includes("Tu es un agent expert")
-        ? systemMessage.includes("Nom: Marketing & SEO")
+        ? systemMessage.includes("Nom: Marketing et SEO")
           ? "Contribution marketing : clarifier les audiences avant de choisir les canaux."
           : "Contribution éditoriale : adapter le calendrier au brief et aux ressources confirmées."
         : "## Recommandation\n\nCommencer par valider les objectifs et les ressources disponibles.";
@@ -84,8 +86,8 @@ test("coordinates selected agents with OSR context and factual guardrails", asyn
 
   try {
     const result = await runBusinessBrain(
-      "Préparer une stratégie marketing et un calendrier de contenu pour OSR Conseil.",
-      OSR_CONSEIL_PROFILE,
+      "Préparer une stratégie marketing et un calendrier de contenu pour Example Company.",
+      TEST_COMPANY_PROFILE,
     );
 
     assert.deepEqual(
@@ -95,16 +97,15 @@ test("coordinates selected agents with OSR context and factual guardrails", asyn
     assert.equal(calls.length, 4);
     assert.ok(
       calls.every((messages) =>
-        messages[0].content.includes("Contexte propre a l'entreprise active : OSR Conseil"),
+        messages[0].content.includes("Contexte propre a l'entreprise active : Example Company"),
       ),
     );
     assert.ok(
       calls.every((messages) =>
-        messages[0].content.includes("Communication & Social Media"),
+        messages[0].content.includes("Consulting"),
       ),
     );
-    assert.ok(calls.every((messages) => !messages[0].content.includes("OSR Auto")));
-    assert.ok(calls.every((messages) => !messages[0].content.includes("OSR by Saint")));
+    assert.ok(calls.every((messages) => !messages[0].content.includes("Another Example")));
     assert.ok(
       calls.every((messages) =>
         messages[0].content.includes("Contexte universel OSR-AI"),
@@ -112,12 +113,12 @@ test("coordinates selected agents with OSR context and factual guardrails", asyn
     );
     assert.ok(
       calls[1].some((message) =>
-        message.content.includes("partenaires specialises"),
+        message.content.includes("specialist partners"),
       ),
     );
     assert.ok(
       calls[2].some((message) =>
-        message.content.includes("partenaires specialises"),
+        message.content.includes("specialist partners"),
       ),
     );
     assert.ok(
@@ -173,25 +174,25 @@ test("keeps each business run limited to its supplied company profile", async ()
   try {
     await runBusinessBrain(
       "Organiser une strategie commerciale.",
-      OSR_AUTO_PROFILE,
+      SECOND_TEST_COMPANY_PROFILE,
     );
 
     assert.equal(calls.length, 3);
     assert.ok(
       calls.every((messages) =>
-        messages[0].content.includes("Contexte propre a l'entreprise active : OSR Auto"),
+        messages[0].content.includes("Contexte propre a l'entreprise active : Another Example"),
       ),
     );
     assert.ok(
       calls.every((messages) =>
-        messages[0].content.includes("Location automobile"),
+        messages[0].content.includes("Vehicle rental"),
       ),
     );
     assert.ok(
       calls.every((messages) =>
-        messages[0].content.includes("OSR Auto") &&
-        !messages[0].content.includes("OSR Conseil") &&
-        !messages[0].content.includes("Communication & Social Media"),
+        messages[0].content.includes("Another Example") &&
+        !messages[0].content.includes("Example Company") &&
+        !messages[0].content.includes("Consulting"),
       ),
     );
   } finally {
@@ -214,14 +215,14 @@ test("constrains routing to exact IDs and accepts each of the five agents", asyn
   for (const agentId of AGENT_IDS) {
     await withMockedRouterResponse(
       JSON.stringify({
-        objective: "Présenter OSR Conseil à partir des informations fournies.",
+        objective: "Présenter Example Company à partir des informations fournies.",
         selectedAgents: [agentId],
         rationale: `Le profil ${AGENT_PROFILES[agentId].name} est pertinent.`,
       }),
       async (calls) => {
         const result = await runBusinessBrain(
-          "Présente OSR Conseil sans inventer de données.",
-          OSR_CONSEIL_PROFILE,
+          "Présente Example Company sans inventer de données.",
+          TEST_COMPANY_PROFILE,
         );
 
         assert.deepEqual(
@@ -250,8 +251,8 @@ test("accepts multiple authorized agents in the router response", async () => {
     }),
     async (calls) => {
       const result = await runBusinessBrain(
-        "Présente OSR Conseil : activité, positionnement, pôles, modèle économique, clients et objectifs.",
-        OSR_CONSEIL_PROFILE,
+        "Présente Example Company : activité, positionnement, services, modèle économique, clients et objectifs.",
+        TEST_COMPANY_PROFILE,
       );
 
       assert.deepEqual(
@@ -262,11 +263,11 @@ test("accepts multiple authorized agents in the router response", async () => {
       assert.ok(
         calls.every((call) =>
           call.messages[0].content.includes(
-            "Contexte propre a l'entreprise active : OSR Conseil",
+            "Contexte propre a l'entreprise active : Example Company",
           ),
         ),
       );
-      for (const service of OSR_CONSEIL_PROFILE.services) {
+      for (const service of TEST_COMPANY_PROFILE.services) {
         assert.ok(
           calls.every((call) => call.messages[0].content.includes(service)),
         );
@@ -274,14 +275,14 @@ test("accepts multiple authorized agents in the router response", async () => {
       assert.ok(
         calls.every((call) =>
           call.messages[0].content.includes(
-            "Modele hybride : certaines prestations sont realisees en interne et d'autres sont sous-traitees a des partenaires specialises en competences specifiques.",
+            "Test-only sample delivery model with specialist partners.",
           ),
         ),
       );
       assert.ok(
         calls.every((call) =>
           call.messages[0].content.includes(
-            "OSR Conseil coordonne les projets web.",
+            "The example company coordinates sample projects.",
           ),
         ),
       );
@@ -295,7 +296,7 @@ test("accepts multiple authorized agents in the router response", async () => {
       assert.ok(
         calls.every((call) =>
           call.messages[0].content.includes(
-            "La repartition des prestations realisees en interne et sous-traitees, service par service.",
+            "Detailed services are not configured in this fixture.",
           ),
         ),
       );
@@ -308,7 +309,7 @@ test("accepts multiple authorized agents in the router response", async () => {
   );
 });
 
-test("isolates a supplied client profile from OSR Conseil context", async () => {
+test("isolates a supplied company profile from other company context", async () => {
   const clientProfile = {
     id: "client-pilot",
     name: "Client pilote",
@@ -343,10 +344,9 @@ test("isolates a supplied client profile from OSR Conseil context", async () => 
             systemPrompt.includes("Fait confirme client de test.") &&
             systemPrompt.includes("Hypothese client de test a valider.") &&
             systemPrompt.includes("Information manquante client de test.") &&
-            !systemPrompt.includes("OSR Conseil") &&
-            !systemPrompt.includes("Communication & Social Media") &&
-            !systemPrompt.includes("Creation digitale & Web") &&
-            !systemPrompt.includes("partenaires specialises")
+            !systemPrompt.includes("Example Company") &&
+            !systemPrompt.includes("Consulting") &&
+            !systemPrompt.includes("Test-only sample delivery model")
           );
         }),
       );
@@ -359,7 +359,7 @@ const invalidRouterResponses: Array<[string, string]> = [
   [
     "display names instead of IDs",
     JSON.stringify({
-      objective: "Présenter OSR Conseil.",
+      objective: "Présenter Example Company.",
       selectedAgents: ["Marketing & SEO"],
       rationale: "Le nom affiché a été fourni au lieu de l'identifiant.",
     }),
@@ -367,7 +367,7 @@ const invalidRouterResponses: Array<[string, string]> = [
   [
     "unknown agent IDs",
     JSON.stringify({
-      objective: "Présenter OSR Conseil.",
+      objective: "Présenter Example Company.",
       selectedAgents: ["unknown-agent"],
       rationale: "Cet agent n'existe pas dans les profils.",
     }),
@@ -375,7 +375,7 @@ const invalidRouterResponses: Array<[string, string]> = [
   [
     "missing or extra fields",
     JSON.stringify({
-      objective: "Présenter OSR Conseil.",
+      objective: "Présenter Example Company.",
       selectedAgents: ["business-strategist"],
       rationale: "Réponse contenant un champ inattendu.",
       fallbackAgent: "business-strategist",
@@ -388,8 +388,8 @@ for (const [description, routerContent] of invalidRouterResponses) {
     await withMockedRouterResponse(routerContent, async (calls) => {
       await assert.rejects(
         runBusinessBrain(
-          "Présente OSR Conseil sans inventer de données.",
-          OSR_CONSEIL_PROFILE,
+          "Présente Example Company sans inventer de données.",
+          TEST_COMPANY_PROFILE,
         ),
         (error: unknown) =>
           error instanceof OpenAIServiceError && error.status === 502,
