@@ -1,0 +1,37 @@
+/* FIGÉ – validé le 26/11/2026 – ne pas modifier sans accord. */
+:root {
+  --preview-gold: #f2b24c;
+  --preview-gold-soft: #ffd98a;
+  --preview-glass-bg: rgba(255,255,255,.07);
+  --preview-glass-bg-strong: rgba(255,255,255,.11);
+  --preview-glass-blur: 28px;
+  --preview-glass-sat: 170%;
+  --preview-glass-border: rgba(255,255,255,.14);
+  --preview-glass-radius: 16px;
+  --preview-glass-shadow: 0 10px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 24px rgba(255,255,255,.04);
+  --preview-text: #f4f6fb;
+  --preview-muted: rgba(244,246,251,.72);
+  --preview-ok: #3ddc84;
+  --preview-agent-gold: 242 178 76;
+  --preview-agent-blue: 70 130 230;
+  --preview-agent-violet: 140 110 255;
+  --preview-agent-green: 60 190 130;
+  --preview-agent-copper: 220 140 100;
+}
+
+.osr-app:has(.preview-dashboard), .app-shell {
+  --gold: var(--preview-gold);
+  --gold-soft: var(--preview-gold-soft);
+  --glass-bg: var(--preview-glass-bg);
+  --glass-bg-strong: var(--preview-glass-bg-strong);
+  --glass-blur: var(--preview-glass-blur);
+  --glass-sat: var(--preview-glass-sat);
+  --glass-border: var(--preview-glass-border);
+  --text: var(--preview-text);
+  --muted: var(--preview-muted);
+  --ok: var(--preview-ok);
+}
+
+@media (max-width: 1023px) {
+  .osr-app:has(.preview-dashboard), .app-shell { --glass-blur: 16px; }
+}
