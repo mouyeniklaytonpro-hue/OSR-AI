@@ -1,0 +1,8 @@
+ALTER TABLE "google_integration_audit" DROP CONSTRAINT "google_integration_audit_connection_fk";
+--> statement-breakpoint
+ALTER TABLE "google_connections" ADD COLUMN "revocation_state" text DEFAULT 'not_required' NOT NULL;--> statement-breakpoint
+ALTER TABLE "google_connections" ADD COLUMN "revocation_token_ciphertext" text;--> statement-breakpoint
+ALTER TABLE "google_connections" ADD COLUMN "revocation_expires_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "google_integration_audit" ADD CONSTRAINT "google_integration_audit_connection_fk" FOREIGN KEY ("tenant_id","connection_id") REFERENCES "public"."google_connections"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "google_connections" ADD CONSTRAINT "google_connections_revocation_state_check" CHECK ("google_connections"."revocation_state" in ('not_required', 'pending', 'confirmed', 'expired'));--> statement-breakpoint
+ALTER TABLE "google_connections" ADD CONSTRAINT "google_connections_revocation_token_check" CHECK (("google_connections"."revocation_state" = 'pending' and "google_connections"."revocation_token_ciphertext" is not null and "google_connections"."revocation_expires_at" is not null and "google_connections"."status" = 'revoked' and "google_connections"."revoked_at" is not null and "google_connections"."access_token_ciphertext" is null and "google_connections"."refresh_token_ciphertext" is null) or ("google_connections"."revocation_state" <> 'pending' and "google_connections"."revocation_token_ciphertext" is null and "google_connections"."revocation_expires_at" is null));

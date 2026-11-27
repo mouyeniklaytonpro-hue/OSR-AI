@@ -4,7 +4,43 @@ import {
   approveMission,
   isMissionAuthorized,
   prepareMission,
+  toPlannedMissionTasks,
 } from "./business-brain.js";
+import { AGENT_IDS, AGENT_PROFILES } from "./agents.js";
+import { agentPresentation } from "./agent-presentation.js";
+import { canAccessMission, canReviewVersion, canViewMissionVersion, canViewAllMissions } from "./mission-permissions.js";
+
+test("seul le dirigeant voit toutes les missions sans partage explicite", () => {
+  assert.equal(canViewAllMissions("owner"), true);
+  for (const role of ["admin", "member", "billing_admin"] as const) {
+    assert.equal(canViewAllMissions(role), false);
+  }
+});
+
+test("un partage nominatif permet la lecture et, seulement si accordé, la validation", () => {
+  for (const role of ["admin", "member", "billing_admin"] as const) {
+    assert.equal(canAccessMission(role, undefined, "read"), false);
+    assert.equal(canAccessMission(role, { canValidate: false }, "read"), true);
+    assert.equal(canAccessMission(role, { canValidate: false }, "validate"), false);
+    assert.equal(canAccessMission(role, { canValidate: true }, "validate"), true);
+    assert.equal(canAccessMission(role, { canValidate: true }, "manage"), false);
+  }
+  assert.equal(canAccessMission("owner", undefined, "manage"), true);
+  assert.equal(canAccessMission("owner", undefined, "validate"), true);
+});
+
+test("personne ne peut valider sa propre version, même avec un droit de validation", () => {
+  assert.equal(canReviewVersion("a", "a"), false);
+  assert.equal(canReviewVersion("a", "b"), true);
+});
+
+test("un partage de mission ne donne pas accès aux livrables d'agents", () => {
+  for (const role of ["admin", "member", "billing_admin"] as const) {
+    assert.equal(canViewMissionVersion(role, false), false);
+    assert.equal(canViewMissionVersion(role, true), true);
+  }
+  assert.equal(canViewMissionVersion("owner", false), true);
+});
 
 test("route une demande SEO vers Marketing & SEO", async () => {
   const plan = await prepareMission(
@@ -22,6 +58,42 @@ test("retient plusieurs agents pour une demande marketing et éditoriale", async
 
   assert.equal(plan.primaryAgent, "marketing-seo");
   assert.deepEqual(plan.secondaryAgents, ["content-creative"]);
+});
+
+test("les sous-tâches persistées se terminent par une consolidation centrale de Jarvis", async () => {
+  const plan = await prepareMission(
+    "Préparer une campagne marketing, un calendrier de contenu et rédiger un article SEO.",
+  );
+  const tasks = toPlannedMissionTasks(plan);
+
+  assert.deepEqual(tasks.map(({ agentId }) => agentId), [
+    "marketing-seo",
+    "content-creative",
+    "jarvis",
+  ]);
+  assert.deepEqual(tasks[0].dependsOnIndexes, []);
+  assert.deepEqual(tasks[1].dependsOnIndexes, []);
+  assert.deepEqual(tasks[2].dependsOnIndexes, [0, 1]);
+});
+
+test("un plan sélectionnant Jarvis ne le traite pas comme sa propre contribution", async () => {
+  const analyze = (selectedAgents: ("jarvis" | "marketing-seo")[]) => ({
+    analyze: async () => ({
+      objective: "Préparer un briefing.",
+      selectedAgents,
+      rationale: "Expertises sélectionnées.",
+      method: "external-engine" as const,
+    }),
+  });
+  const onlyJarvis = toPlannedMissionTasks(await prepareMission("Briefing", analyze(["jarvis"])));
+  assert.deepEqual(onlyJarvis.map(({ agentId, dependsOnIndexes }) => ({ agentId, dependsOnIndexes })), [
+    { agentId: "jarvis", dependsOnIndexes: [] },
+  ]);
+  const coordinated = toPlannedMissionTasks(await prepareMission("Briefing marketing", analyze(["jarvis", "marketing-seo"])));
+  assert.deepEqual(coordinated.map(({ agentId, dependsOnIndexes }) => ({ agentId, dependsOnIndexes })), [
+    { agentId: "marketing-seo", dependsOnIndexes: [] },
+    { agentId: "jarvis", dependsOnIndexes: [0] },
+  ]);
 });
 
 test("route une demande de stratégie d'entreprise", async () => {
@@ -46,6 +118,159 @@ test("route une demande de formation et de documentation", async () => {
   );
 
   assert.equal(plan.primaryAgent, "training-executive");
+});
+
+test("route les demandes de direction vers Jarvis sans modifier les expertises métier", async () => {
+  const plan = await prepareMission(
+    "Préparer un briefing exécutif et coordonner les missions des agents.",
+  );
+
+  assert.equal(plan.primaryAgent, "jarvis");
+  assert.deepEqual(plan.secondaryAgents, []);
+});
+
+test("enregistre Jarvis comme agent 06 sans modifier les cinq agents historiques", () => {
+  assert.deepEqual(AGENT_IDS.slice(0, 5), [
+    "marketing-seo",
+    "content-creative",
+    "business-strategist",
+    "sales-analytics",
+    "training-executive",
+  ]);
+  assert.equal(AGENT_IDS[5], "jarvis");
+  assert.equal(AGENT_PROFILES.jarvis.agentNumber, "06");
+  assert.equal(AGENT_PROFILES.jarvis.autonomyLevel, 3);
+  assert.match(
+    AGENT_PROFILES.jarvis.limitations.join(" "),
+    /Ne modifie pas les rôles ou permissions/,
+  );
+});
+
+test("les six profils conservent leurs identifiants, identités et fonctions métier", () => {
+  assert.deepEqual(
+    AGENT_IDS.map((agentId) => [
+      agentId,
+      AGENT_PROFILES[agentId].agentNumber,
+      AGENT_PROFILES[agentId].firstName,
+      AGENT_PROFILES[agentId].name,
+      AGENT_PROFILES[agentId].role,
+    ]),
+    [
+      ["marketing-seo", "01", "Alex", "Marketing et SEO", "Directeur marketing"],
+      ["content-creative", "02", "Lina", "Contenu et création", "Directrice de création"],
+      ["business-strategist", "03", "Marcus", "Stratégie d’entreprise", "Directeur stratégie et développement"],
+      ["sales-analytics", "04", "Elena", "Ventes et analyses", "Directrice commerciale et Data"],
+      ["training-executive", "05", "Yanis", "Formation et pédagogie", "Directeur formation et pédagogie"],
+      ["jarvis", "06", "Jarvis", "Jarvis", "Adjoint de direction"],
+    ],
+  );
+  assert.deepEqual(
+    AGENT_IDS.map((agentId) => agentPresentation[agentId].firstName),
+    AGENT_IDS.map((agentId) => AGENT_PROFILES[agentId].firstName),
+  );
+  assert.deepEqual(
+    AGENT_IDS.map((agentId) => AGENT_PROFILES[agentId].autonomyLevel),
+    [4, 4, 4, 4, 4, 3],
+  );
+});
+
+test("les trois familles de permissions d'Elena sont validées sans droits effectifs implicites", () => {
+  const elena = AGENT_PROFILES["sales-analytics"];
+
+  assert.match(
+    elena.securityRules.join(" "),
+    /accès aux données, permissions opérationnelles et permissions administratives/i,
+  );
+  assert.deepEqual(elena.pendingValidation, []);
+  assert.deepEqual(elena.effectivePermissions, []);
+});
+
+test("Yanis conserve un cahier complet, deux mémoires distinctes et les limites de certification", () => {
+  const yanis = AGENT_PROFILES["training-executive"];
+  const responsibilities = yanis.responsibilities?.join(" ") ?? "";
+  const deliverables = yanis.deliverables.join(" ");
+  const limitations = yanis.limitations.join(" ");
+  const memories = yanis.memory;
+  const instructions = yanis.systemInstructions.join(" ");
+
+  assert.equal(yanis.autonomyLevel, 4);
+  assert.deepEqual(yanis.pendingValidation, []);
+  assert.match(responsibilities, /objectifs pédagogiques/);
+  assert.match(responsibilities, /modules/);
+  assert.match(responsibilities, /évaluations formatives et sommatives/);
+  assert.match(responsibilities, /certification.*accréditation/);
+  assert.match(yanis.expertise.join(" "), /évaluations formatives et sommatives/);
+  assert.match(yanis.tasks.join(" "), /banques de questions|évaluations/);
+  assert.match(deliverables, /[Pp]rogrammes, parcours/);
+  assert.match(deliverables, /évaluations/i);
+  assert.match(deliverables, /certification/);
+  assert.match(limitations, /Ne délivre ni ne valide une certification.*accréditation/);
+  assert.match(instructions, /niveau 4/);
+  assert.match(instructions, /mémoires cibles distinctes|mémoire professionnelle/i);
+  assert.deepEqual(yanis.effectivePermissions, []);
+  assert.ok(yanis.integrationTargets.includes("LMS et plateformes de gestion de la formation"));
+  assert.ok(yanis.actionsRequiringApproval.some((action) => /certification/i.test(action)));
+  assert.ok(memories.professional.scope.includes("Mémoire professionnelle"));
+  assert.ok(memories.personal?.scope.includes("Mémoire personnelle"));
+  assert.match(
+    memories.professional.scope,
+    /isolée par entreprise/,
+  );
+  assert.match(
+    memories.personal?.requirements.join(" ") ?? "",
+    /Ne jamais partager avec l'entreprise/,
+  );
+});
+
+test("chaque profil distingue les capacités prévues, outils, permissions et approbations", () => {
+  const expectedResponsibilities: Record<(typeof AGENT_IDS)[number], RegExp> = {
+    "marketing-seo": /acquisition|SEO\/local/,
+    "content-creative": /identité visuelle|direction artistique/,
+    "business-strategist": /stratégie|budgets/,
+    "sales-analytics": /prospects|CRM/,
+    "training-executive": /modules|évaluations/,
+    jarvis: /coordination|calendrier/,
+  };
+
+  for (const agentId of AGENT_IDS) {
+    const agent = AGENT_PROFILES[agentId];
+    const responsibilities = agent.responsibilities?.join(" ") ?? "";
+    assert.match(responsibilities, expectedResponsibilities[agentId], agentId);
+    assert.ok(agent.deliverables.length > 0, agentId);
+    assert.ok(agent.limitations.length > 0, agentId);
+    assert.ok(Array.isArray(agent.effectivePermissions), agentId);
+    assert.ok(agent.actionsRequiringApproval.length > 0, agentId);
+    assert.deepEqual(agent.effectivePermissions, [], agentId);
+  }
+  assert.ok(
+    AGENT_IDS.every((agentId) => AGENT_PROFILES[agentId].availableTools.length === 0),
+    "aucun outil métier externe n'est actuellement fourni",
+  );
+});
+
+test("la préparation d'emails par Jarvis n'envoie rien sans approbation", async () => {
+  const draft = await prepareMission(
+    "Rédiger une réponse courriel à valider avant tout envoi.",
+  );
+  const send = await prepareMission(
+    "Envoyer la réponse courriel au client.",
+  );
+
+  assert.equal(draft.primaryAgent, "jarvis");
+  assert.equal(draft.humanApproval.required, false);
+  assert.equal(send.primaryAgent, "jarvis");
+  assert.equal(send.humanApproval.required, true);
+  assert.equal(isMissionAuthorized(send), false);
+});
+
+test("rejoindre une réunion Meet requiert une approbation explicite", async () => {
+  const plan = await prepareMission(
+    "Rejoindre cette réunion Google Meet pour prendre des notes.",
+  );
+
+  assert.equal(plan.primaryAgent, "jarvis");
+  assert.equal(plan.humanApproval.required, true);
+  assert.equal(isMissionAuthorized(plan), false);
 });
 
 test("priorise la stratégie et mobilise Sales pour le diagnostic stratégique", async () => {
@@ -135,7 +360,7 @@ test("ne déclenche pas Sales sur une performance sans contexte commercial", asy
   assert.deepEqual(plan.secondaryAgents, []);
 });
 
-test("sélectionne Training uniquement pour une procédure opérationnelle explicite", async () => {
+test("route vers Yanis uniquement pour des demandes de formation et pédagogie", async () => {
   const trainingPlan = await prepareMission(
     "Rédiger la procédure d'onboarding de l'équipe.",
   );
@@ -143,10 +368,24 @@ test("sélectionne Training uniquement pour une procédure opérationnelle expli
     "Décrire le processus de livraison du produit.",
   );
 
-  assert.equal(trainingPlan.primaryAgent, "training-executive");
-  assert.deepEqual(trainingPlan.secondaryAgents, []);
+  assert.equal(trainingPlan.primaryAgent, "business-strategist");
+  assert.equal(trainingPlan.secondaryAgents.includes("training-executive"), false);
   assert.equal(processPlan.primaryAgent, "business-strategist");
   assert.deepEqual(processPlan.secondaryAgents, []);
+});
+
+test("route vers Yanis pour des parcours pédagogiques sans lui attribuer la direction des opérations", async () => {
+  const plan = await prepareMission(
+    "Concevoir un parcours pédagogique avec des modules de formation et des supports pédagogiques.",
+  );
+  const profile = AGENT_PROFILES["training-executive"];
+
+  assert.equal(plan.primaryAgent, "training-executive");
+  assert.deepEqual(plan.secondaryAgents, []);
+  assert.match(profile.systemInstructions.join(" "), /directeur formation et pédagogie/i);
+  assert.match(profile.limitations.join(" "), /autonomie de niveau 4/);
+  assert.doesNotMatch(profile.responsibilities?.join(" ") ?? "", /direction des opérations/);
+  assert.equal(profile.autonomyLevel, 4);
 });
 
 test("mobilise plusieurs expertises pertinentes sans confondre processus commercial et formation", async () => {

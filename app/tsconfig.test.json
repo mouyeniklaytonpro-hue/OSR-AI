@@ -1,0 +1,43 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "rootDir": "src",
+    "outDir": "build-tests",
+    "noEmit": false,
+    "noEmitOnError": true,
+    "incremental": false,
+    "types": ["node"]
+  },
+  "include": [
+    "src/lib/google-crypto.test.ts",
+    "src/lib/google-workspace.test.ts",
+    "src/lib/agent-execution-identity.test.ts",
+    "src/lib/external-action-governance.test.ts",
+    "src/lib/mission-interface.test.ts",
+    "src/lib/business-brain.test.ts",
+    "src/lib/strategic-business-brain.test.ts",
+    "src/lib/openai-business-brain.integration.test.ts",
+    "src/lib/mission-lifecycle.test.ts",
+    "src/lib/mission-execution.test.ts",
+    "src/lib/agent-worker.test.ts",
+    "src/lib/audit-chain.test.ts",
+    "src/lib/audit-archive.test.ts",
+    "src/lib/worker-health.test.ts",
+    "src/lib/operational-alerts.test.ts",
+    "src/lib/agent-task-execution.test.ts",
+    "src/lib/jarvis-consolidation.test.ts",
+    "src/lib/db/tenant-isolation.integration.test.ts",
+    "src/lib/db/agent-identity-postgres.integration.test.ts",
+    "src/lib/db/external-action-governance.integration.test.ts",
+    "src/lib/db/external-action-governance-api.integration.test.ts",
+    "src/lib/db/mission-api.integration.test.ts",
+    "src/lib/db/mission-execution.integration.test.ts"
+  ]
+}

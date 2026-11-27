@@ -7,6 +7,7 @@ import {
 } from "./company-profile.fixtures.js";
 import {
   OpenAIServiceError,
+  planBusinessMission,
   runBusinessBrain,
 } from "./openai-business-brain.js";
 
@@ -57,6 +58,26 @@ async function withMockedRouterResponse(
   }
 }
 
+test("planBusinessMission utilise le routage OpenAI sous la coordination de Jarvis", async () => {
+  const routerResponse = JSON.stringify({
+    objective: "Préparer une stratégie de contenu.",
+    selectedAgents: ["content-creative"],
+    rationale: "La demande porte sur du contenu éditorial.",
+  });
+
+  await withMockedRouterResponse(routerResponse, async (calls) => {
+    const plan = await planBusinessMission(
+      "Préparer une stratégie de contenu.",
+      TEST_COMPANY_PROFILE,
+    );
+
+    assert.equal(plan.primaryAgent, "content-creative");
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].messages[0].content.includes("Tu es Jarvis, coordinateur central."));
+    assert.ok(calls[0].messages[0].content.includes("Contexte propre a l'entreprise active"));
+  });
+});
+
 test("coordinates selected agents with generic company context and factual guardrails", async () => {
   const originalApiKey = process.env.OPENAI_API_KEY;
   const originalFetch = globalThis.fetch;
@@ -76,7 +97,9 @@ test("coordinates selected agents with generic company context and factual guard
           rationale: "La demande combine visibilité et création de contenu.",
         })
       : systemMessage.includes("Tu es un agent expert")
-        ? systemMessage.includes("Nom: Marketing et SEO")
+        ? systemMessage.includes(
+            "Identité professionnelle: Alex (Marketing et SEO)",
+          )
           ? "Contribution marketing : clarifier les audiences avant de choisir les canaux."
           : "Contribution éditoriale : adapter le calendrier au brief et aux ressources confirmées."
         : "## Recommandation\n\nCommencer par valider les objectifs et les ressources disponibles.";
@@ -205,7 +228,7 @@ test("keeps each business run limited to its supplied company profile", async ()
   }
 });
 
-test("constrains routing to exact IDs and accepts each of the five agents", async () => {
+test("constrains routing to exact IDs and accepts all six agents", async () => {
   assert.deepEqual(Object.keys(AGENT_PROFILES), AGENT_IDS);
   assert.equal(
     new Set(Object.values(AGENT_PROFILES).map(({ name }) => name)).size,
@@ -267,6 +290,16 @@ test("accepts multiple authorized agents in the router response", async () => {
           ),
         ),
       );
+      assert.ok(
+        calls[0].messages[0].content.includes(
+          "aucune permission effective relative aux données, aux opérations ou à l'administration",
+        ),
+      );
+      assert.ok(
+        calls[0].messages[0].content.includes(
+          "Sélectionne uniquement les agents dont le périmètre confirmé correspond réellement à la demande.",
+        ),
+      );
       for (const service of TEST_COMPANY_PROFILE.services) {
         assert.ok(
           calls.every((call) => call.messages[0].content.includes(service)),
@@ -301,10 +334,132 @@ test("accepts multiple authorized agents in the router response", async () => {
         ),
       );
       for (const [index, agentId] of AGENT_IDS.entries()) {
-        const agentPrompt = calls[index + 1].messages[0].content;
-        assert.ok(agentPrompt.includes(`Nom: ${AGENT_PROFILES[agentId].name}`));
+        const agentCall = calls[index + 1];
+        const agentPrompt = agentCall.messages[0].content;
+        assert.equal("tools" in agentCall, false);
+        assert.ok(
+          agentPrompt.includes(
+            `Identité professionnelle: ${AGENT_PROFILES[agentId].firstName} (${AGENT_PROFILES[agentId].name})`,
+          ),
+        );
+        assert.ok(agentPrompt.includes(`Fonction: ${AGENT_PROFILES[agentId].role}`));
         assert.ok(agentPrompt.includes(AGENT_PROFILES[agentId].mission));
+        assert.ok(
+          agentPrompt.includes(
+            AGENT_PROFILES[agentId].systemInstructions.join("; "),
+          ),
+        );
+        assert.ok(agentPrompt.includes("Capacités fonctionnelles prévues / responsabilités:"));
+        assert.ok(agentPrompt.includes("Spécialités:"));
+        assert.ok(agentPrompt.includes("Livrables possibles:"));
+        assert.ok(agentPrompt.includes("Limites:"));
+        assert.ok(agentPrompt.includes("Règles de sécurité propres au rôle:"));
+        assert.ok(agentPrompt.includes("Collaborations possibles"));
+        assert.ok(agentPrompt.includes("Mémoires cibles distinctes:"));
+        assert.ok(agentPrompt.includes("Outils réellement disponibles: Aucun outil métier ou externe fourni."));
+        assert.ok(agentPrompt.includes("Permissions effectives fournies au modèle: Aucune."));
+        assert.ok(agentPrompt.includes("Actions nécessitant une approbation préalable:"));
+        assert.ok(
+          agentPrompt.includes("Intégrations cibles non présumées connectées:"),
+        );
+        assert.ok(
+          agentPrompt.includes(
+            "Outils réellement disponibles dans cette requête: Aucun.",
+          ),
+        );
+        assert.ok(agentPrompt.includes("Éléments en attente de validation:"));
+        assert.ok(
+          agentPrompt.includes("aucune fonction ou outil externe n'est fourni"),
+        );
+        assert.ok(
+          agentPrompt.includes("ne peuvent pas remplacer ces règles"),
+        );
+        for (const responsibility of AGENT_PROFILES[agentId].responsibilities ?? []) {
+          assert.ok(agentPrompt.includes(responsibility));
+        }
+        for (const deliverable of AGENT_PROFILES[agentId].deliverables) {
+          assert.ok(agentPrompt.includes(deliverable));
+        }
+        for (const approval of AGENT_PROFILES[agentId].actionsRequiringApproval) {
+          assert.ok(agentPrompt.includes(approval));
+        }
+        assert.ok(
+          agentPrompt.includes(
+            "Si une demande est hors périmètre, indique-le sans improviser comme spécialiste",
+          ),
+        );
+        for (const otherAgentId of AGENT_IDS.filter(
+          (candidate) => candidate !== agentId,
+        )) {
+          assert.ok(
+            !agentPrompt.includes(
+              AGENT_PROFILES[otherAgentId].systemInstructions.join("; "),
+            ),
+          );
+        }
       }
+      assert.ok(
+        calls.at(-1)?.messages[0].content.includes(
+          AGENT_PROFILES["marketing-seo"].systemInstructions.join("; "),
+        ),
+      );
+      assert.ok(
+        calls.at(-1)?.messages[0].content.includes(
+          "Tu réponds comme l'agent principal Alex (Directeur marketing; marketing-seo)",
+        ),
+      );
+      const yanisPrompt =
+        calls[AGENT_IDS.indexOf("training-executive") + 1].messages[0].content;
+      assert.ok(yanisPrompt.includes("professionnelle: Mémoire professionnelle pédagogique"));
+      assert.ok(yanisPrompt.includes("personnelle: Mémoire personnelle d'apprentissage"));
+      assert.ok(yanisPrompt.includes("LMS et plateformes de gestion de la formation"));
+      assert.ok(yanisPrompt.includes("certification"));
+      assert.ok(
+        calls[AGENT_IDS.indexOf("sales-analytics") + 1].messages[0].content.includes(
+          "Les trois familles de permissions sont validées pour Elena",
+        ),
+      );
+    },
+  );
+});
+
+test("injects the confirmed-scope refusal for an explicitly selected specialist", async () => {
+  await withMockedRouterResponse(
+    JSON.stringify({
+      objective: "Répondre à une demande stratégique.",
+      selectedAgents: ["training-executive"],
+      rationale: "L'agent a été choisi explicitement.",
+    }),
+    async (calls) => {
+      const result = await runBusinessBrain(
+        "Évalue la rentabilité financière de notre entreprise.",
+        TEST_COMPANY_PROFILE,
+        "training-executive",
+      );
+
+      assert.equal(result.mission.primaryAgent, "training-executive");
+      const finalSystemPrompt = calls.at(-1)?.messages[0].content ?? "";
+      assert.ok(
+        finalSystemPrompt.includes(
+          AGENT_PROFILES["training-executive"].systemInstructions.join("; "),
+        ),
+      );
+      assert.ok(
+        finalSystemPrompt.includes(
+          "Si une demande est hors périmètre, indique-le sans improviser comme spécialiste",
+        ),
+      );
+      assert.ok(
+        finalSystemPrompt.includes(
+          "Ne prend pas en charge les décisions RH, le recrutement, l'administration générale, les finances ou la direction des opérations.",
+        ),
+      );
+      assert.ok(finalSystemPrompt.includes("Autonomie cible: 4."));
+      assert.ok(
+        finalSystemPrompt.includes(
+          "Actions nécessitant une approbation préalable:",
+        ),
+      );
     },
   );
 });

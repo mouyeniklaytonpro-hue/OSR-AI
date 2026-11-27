@@ -1,0 +1,1 @@
+ALTER TABLE "mission_version_shares" ADD CONSTRAINT "mission_version_share_mission_share_fk" FOREIGN KEY ("tenant_id","workspace_id","mission_id","user_id") REFERENCES "public"."mission_shares"("tenant_id","workspace_id","mission_id","user_id") ON DELETE cascade ON UPDATE no action;

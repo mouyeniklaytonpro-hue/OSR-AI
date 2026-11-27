@@ -1,0 +1,4 @@
+ALTER TABLE "mission_deliverable_versions" ALTER COLUMN "submitted_by_user_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "mission_deliverable_versions" ADD COLUMN "submitted_by_agent_run_id" uuid;--> statement-breakpoint
+ALTER TABLE "mission_deliverable_versions" ADD CONSTRAINT "mission_deliverable_versions_submitted_by_agent_run_id_agent_runs_id_fk" FOREIGN KEY ("submitted_by_agent_run_id") REFERENCES "public"."agent_runs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "mission_deliverable_versions" ADD CONSTRAINT "mission_version_single_submitter_check" CHECK (("mission_deliverable_versions"."submitted_by_user_id" is not null and "mission_deliverable_versions"."submitted_by_agent_run_id" is null) or ("mission_deliverable_versions"."submitted_by_user_id" is null and "mission_deliverable_versions"."submitted_by_agent_run_id" is not null));

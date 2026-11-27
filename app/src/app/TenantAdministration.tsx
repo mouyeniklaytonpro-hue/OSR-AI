@@ -193,37 +193,37 @@ export default function TenantAdministration({
 
   return (
     <div className="osr-tenant-stack" style={styles.stack}>
-      <section style={styles.panel}>
-        <h3 style={styles.heading}>Profil de l&apos;entreprise</h3>
-        <p style={styles.description}>
+      <section className="osr-admin-panel" style={styles.panel}>
+        <h3 className="osr-admin-heading" style={styles.heading}>Profil de l&apos;entreprise</h3>
+        <p className="osr-admin-description" style={styles.description}>
           Ces informations restent privées à l&apos;espace et servent de contexte au Business Brain.
         </p>
         {canManage ? (
-          <form onSubmit={(event) => void saveProfile(event)} style={styles.form}>
-            <label style={styles.label}>
+          <form className="osr-admin-form" onSubmit={(event) => void saveProfile(event)} style={styles.form}>
+            <label className="osr-admin-label" style={styles.label}>
               Nom de l’entreprise
-              <input required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} style={styles.input} />
+              <input className="osr-admin-input" required maxLength={160} value={name} onChange={(event) => setName(event.target.value)} style={styles.input} />
             </label>
-            <label style={styles.label}>
+            <label className="osr-admin-label" style={styles.label}>
               Services (séparés par des virgules)
-              <input value={services} onChange={(event) => setServices(event.target.value)} style={styles.input} />
+              <input className="osr-admin-input" value={services} onChange={(event) => setServices(event.target.value)} style={styles.input} />
             </label>
-            <label style={styles.label}>
+            <label className="osr-admin-label" style={styles.label}>
               Mode de prestation
-              <input maxLength={500} value={deliveryModel} onChange={(event) => setDeliveryModel(event.target.value)} style={styles.input} />
+              <input className="osr-admin-input" maxLength={500} value={deliveryModel} onChange={(event) => setDeliveryModel(event.target.value)} style={styles.input} />
             </label>
-            <button type="submit" disabled={pending} style={styles.button}>
+            <button className="osr-admin-action" type="submit" disabled={pending} style={styles.button}>
               Enregistrer le profil
             </button>
           </form>
         ) : (
-          <p style={styles.description}>Seuls les propriétaires et administrateurs peuvent modifier ce profil.</p>
+          <p className="osr-admin-description" style={styles.description}>Seuls les propriétaires et administrateurs peuvent modifier ce profil.</p>
         )}
       </section>
 
       {canManage && (
-        <section style={styles.panel}>
-          <h3 style={styles.heading}>Membres et invitations</h3>
+        <section className="osr-admin-panel" style={styles.panel}>
+          <h3 className="osr-admin-heading" style={styles.heading}>Membres et invitations</h3>
           <form className="osr-invite-form" onSubmit={(event) => void inviteMember(event)} style={styles.inviteForm}>
             <input
               type="email"
@@ -232,29 +232,31 @@ export default function TenantAdministration({
               onChange={(event) => setInviteEmail(event.target.value)}
               aria-label="Adresse e-mail du membre à inviter"
               placeholder="collaborateur@entreprise.com"
+              className="osr-admin-input"
               style={styles.input}
             />
             <select
               aria-label="Rôle de l’invitation"
               value={inviteRole}
               onChange={(event) => setInviteRole(event.target.value as "member" | "admin")}
+              className="osr-admin-input"
               style={styles.input}
             >
               <option value="member">Membre</option>
               {role === "owner" && <option value="admin">Administrateur</option>}
             </select>
-            <button type="submit" disabled={pending} style={styles.button}>Inviter</button>
+            <button className="osr-admin-action" type="submit" disabled={pending} style={styles.button}>Inviter</button>
           </form>
           <div style={styles.memberList}>
             {!membersLoaded ? (
-              <p style={styles.description}>Chargement des membres…</p>
+              <p className="osr-admin-description" style={styles.description}>Chargement des membres…</p>
             ) : members.length === 0 ? (
-              <p style={styles.description}>Aucun membre n’a encore rejoint cet espace.</p>
+              <p className="osr-admin-description" style={styles.description}>Aucun membre n’a encore rejoint cet espace.</p>
             ) : members.map((member) => (
               <div key={member.userId} className="osr-member-row" style={styles.memberRow}>
                 <div>
                   <div style={styles.memberName}>{member.name || member.email}</div>
-                  <div style={styles.description}>{member.email}</div>
+                  <div className="osr-admin-description" style={styles.description}>{member.email}</div>
                 </div>
                 {member.role === "owner" ? (
                   <span style={styles.role}>Propriétaire</span>
@@ -266,6 +268,7 @@ export default function TenantAdministration({
                         value={member.role === "admin" ? "admin" : "member"}
                         disabled={pending}
                         onChange={(event) => void updateRole(member.userId, event.target.value as "admin" | "member")}
+                        className="osr-admin-input"
                         style={styles.roleSelect}
                       >
                         <option value="member">Membre</option>
@@ -278,6 +281,7 @@ export default function TenantAdministration({
                       type="button"
                       disabled={pending || (role === "admin" && member.role !== "member")}
                       onClick={() => void removeMember(member.userId)}
+                      className="osr-admin-remove"
                       style={styles.removeButton}
                     >
                       Retirer
@@ -289,8 +293,8 @@ export default function TenantAdministration({
           </div>
         </section>
       )}
-      {error && <p role="alert" style={styles.error}>{error}</p>}
-      {message && <p role="status" style={styles.success}>{message}</p>}
+      {error && <p className="osr-admin-error" role="alert" style={styles.error}>{error}</p>}
+      {message && <p className="osr-admin-success" role="status" style={styles.success}>{message}</p>}
     </div>
   );
 }

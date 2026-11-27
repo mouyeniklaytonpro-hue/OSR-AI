@@ -1,0 +1,1 @@
+ALTER TABLE "agent_capability_grants" ADD CONSTRAINT "agent_capability_no_agent_administration" CHECK ("agent_capability_grants"."family" <> 'administrative');

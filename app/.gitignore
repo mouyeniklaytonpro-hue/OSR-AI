@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/preview/app/maquette-3d/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -15,14 +16,18 @@
 
 # next.js
 /.next/
+/preview/.next/
 /out/
 
 # production
 /build
+/build-tests/
+/build-worker/
 
 # misc
 .DS_Store
 *.pem
+/preview/reference/IMG-*.jpg
 
 # debug
 npm-debug.log*

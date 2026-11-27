@@ -9,6 +9,7 @@ const config: NextConfig = {
   images: { unoptimized: true },
   webpack(config) {
     config.resolve.alias["./ExecutiveOverview$"] = resolve(__dirname, "app/Overview.tsx");
+    config.resolve.alias["./AgentDirectory$"] = resolve(__dirname, "app/Agents.tsx");
     return config;
   },
   turbopack: {

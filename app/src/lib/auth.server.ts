@@ -12,6 +12,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { sendApplicationEmail } from "@/lib/email.server";
+import { logAuthDiagnostic } from "@/lib/mission-diagnostics";
 
 const secureLocalDevelopmentOrigin = "https://localhost:3000";
 
@@ -140,6 +141,9 @@ function createAuthInstance() {
     baseURL,
     trustedOrigins,
     secret: authSecret,
+    logger: {
+      log: (level, _message, ...args: unknown[]) => logAuthDiagnostic(level, args),
+    },
     database: drizzleAdapter(getDatabase(), {
       provider: "pg",
       schema: {

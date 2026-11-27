@@ -2,8 +2,10 @@
 :root {
   --preview-gold: #f2b24c;
   --preview-gold-soft: #ffd98a;
-  --preview-glass-bg: rgba(255,255,255,.07);
-  --preview-glass-bg-strong: rgba(255,255,255,.11);
+  --navy-glass: rgba(12,20,44,.50);
+  --navy-glass-strong: rgba(14,24,52,.62);
+  --preview-glass-bg: var(--navy-glass);
+  --preview-glass-bg-strong: var(--navy-glass-strong);
   --preview-glass-blur: 28px;
   --preview-glass-sat: 170%;
   --preview-glass-border: rgba(255,255,255,.14);

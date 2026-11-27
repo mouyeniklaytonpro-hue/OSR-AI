@@ -127,14 +127,17 @@ export default function TenantSetup({
   }
 
   return (
-    <main style={styles.page}>
-      <section style={styles.card}>
-        <div style={styles.logoMark}>Ø</div>
-        <p style={styles.kicker}>ESPACE DE TRAVAIL</p>
-        <h1 style={styles.title}>
+    <main className="osr-auth-page" style={styles.page}>
+      <section className="osr-auth-card osr-tenant-setup-card" style={styles.card}>
+        <div className="osr-auth-brand" aria-label="OSR-AI">
+          <span className="osr-brand-name">OSR<span>-AI</span></span>
+          <span className="osr-brand-caption">PLATEFORME D’INTELLIGENCE</span>
+        </div>
+        <p className="osr-auth-kicker" style={styles.kicker}>ESPACE DE TRAVAIL</p>
+        <h1 className="osr-auth-title" style={styles.title}>
           {tenants.length ? "Choisissez votre espace" : "Créez votre entreprise"}
         </h1>
-        <p style={styles.intro}>
+        <p className="osr-auth-intro" style={styles.intro}>
           Votre compte : {email}
         </p>
         {tenants.length > 0 && (
@@ -145,29 +148,31 @@ export default function TenantSetup({
                 type="button"
                 disabled={pending}
                 onClick={() => void selectTenant(tenant.id)}
+                className="osr-tenant-option"
                 style={styles.tenantButton}
               >
-                <span>{tenant.name}</span>
+                <span className="osr-tenant-option-name">{tenant.name}</span>
                 <span style={styles.tenantRole}>{formatRole(tenant.role)}</span>
               </button>
             ))}
           </div>
         )}
         {tenants.length > 0 && (
-          <p style={styles.intro}>Ou créez une nouvelle entreprise :</p>
+          <p className="osr-auth-intro" style={styles.intro}>Ou créez une nouvelle entreprise :</p>
         )}
-        <form onSubmit={(event) => void createTenant(event)} style={styles.form}>
-          <label style={styles.label}>
+        <form className="osr-auth-form" onSubmit={(event) => void createTenant(event)} style={styles.form}>
+          <label className="osr-auth-label" style={styles.label}>
             Nom de l&apos;entreprise
             <input
               required
               maxLength={160}
               value={name}
               onChange={(event) => updateName(event.target.value)}
+              className="osr-auth-input"
               style={styles.input}
             />
           </label>
-          <label style={styles.label}>
+          <label className="osr-auth-label" style={styles.label}>
             Identifiant de l’espace
             <input
               required
@@ -175,15 +180,16 @@ export default function TenantSetup({
               pattern="[a-z0-9]+([a-z0-9-]*[a-z0-9])?"
               value={slug}
               onChange={(event) => setSlug(event.target.value.toLowerCase())}
+              className="osr-auth-input"
               style={styles.input}
             />
           </label>
-          {error && <p role="alert" style={styles.error}>{error}</p>}
-          <button type="submit" disabled={pending} style={styles.primary}>
+          {error && <p className="osr-auth-error" role="alert" style={styles.error}>{error}</p>}
+          <button className="osr-auth-primary" type="submit" disabled={pending} style={styles.primary}>
             {pending ? "Création…" : "Créer l’espace"}
           </button>
         </form>
-        <button type="button" onClick={() => void signOut()} style={styles.link}>
+        <button className="osr-auth-link" type="button" onClick={() => void signOut()} style={styles.link}>
           Se déconnecter
         </button>
       </section>
@@ -207,16 +213,6 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid #28374B",
     borderRadius: 14,
     padding: 32,
-  },
-  logoMark: {
-    width: 42,
-    height: 42,
-    border: "1px solid #C6A15B",
-    borderRadius: 10,
-    display: "grid",
-    placeItems: "center",
-    color: "#C6A15B",
-    fontSize: 27,
   },
   kicker: { color: "#8995A8", fontSize: 9, letterSpacing: 2, marginTop: 22 },
   title: { fontSize: 24, margin: "10px 0" },

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.test.json",
+  "compilerOptions": {
+    "outDir": "build-worker",
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["src/worker/agent-worker.ts", "src/worker/worker-supervisor.ts"]
+}

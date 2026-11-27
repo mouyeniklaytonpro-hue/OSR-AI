@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "allowedTargetIds": {
+    "development": [],
+    "destructiveTest": [],
+    "destructiveTestAdmin": [],
+    "migration": []
+  },
+  "blockedTargets": [
+    {
+      "hostSuffix": ".neon.tech",
+      "database": "neondb",
+      "username": "neondb_owner"
+    }
+  ]
+}

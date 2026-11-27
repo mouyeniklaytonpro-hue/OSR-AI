@@ -5,10 +5,11 @@ import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
+import { authorizeConfiguredDatabaseTarget } from "../../../scripts/db-target-guard.cjs";
 import * as schema from "./schema";
 
 export type Database = PostgresJsDatabase<typeof schema>;
-type TenantTransaction = Parameters<
+export type TenantTransaction = Parameters<
   Parameters<Database["transaction"]>[0]
 >[0];
 
@@ -26,6 +27,7 @@ export interface TenantMembershipContext {
 }
 
 let database: Database | undefined;
+let databaseClient: ReturnType<typeof postgres> | undefined;
 
 export function getDatabase(): Database {
   if (database) return database;
@@ -35,14 +37,23 @@ export function getDatabase(): Database {
     throw new Error("DATABASE_URL is required to access PostgreSQL.");
   }
 
-  const client = postgres(connectionString, {
+  const target = authorizeConfiguredDatabaseTarget("DATABASE_URL");
+  databaseClient = postgres(target.connectionString, {
     max: 10,
     connect_timeout: 10,
     idle_timeout: 20,
     prepare: false,
+    ssl: target.ssl,
   });
-  database = drizzle(client, { schema });
+  database = drizzle(databaseClient, { schema });
   return database;
+}
+
+export async function closeDatabase(): Promise<void> {
+  const client = databaseClient;
+  databaseClient = undefined;
+  database = undefined;
+  await client?.end();
 }
 
 function requireUuid(value: string, label: string): void {

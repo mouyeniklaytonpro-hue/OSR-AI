@@ -1,0 +1,9 @@
+{
+  "name": "osr-spatial-demo",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "three": "0.187.0"
+  }
+}

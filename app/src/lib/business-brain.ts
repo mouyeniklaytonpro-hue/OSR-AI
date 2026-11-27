@@ -40,6 +40,46 @@ export interface MissionPlan {
   humanApproval: HumanApproval;
 }
 
+export interface PlannedMissionTask {
+  agentId: AgentId;
+  description: string;
+  dependsOnIndexes: readonly number[];
+}
+
+export function toPlannedMissionTasks(plan: MissionPlan): PlannedMissionTask[] {
+  if (plan.steps.length < 2) {
+    throw new TypeError("Le plan doit contenir au moins une contribution et une consolidation.");
+  }
+
+  const contributions = plan.steps.slice(0, -1);
+  const consolidation = plan.steps.at(-1);
+  if (!consolidation) {
+    throw new TypeError("La tâche de consolidation est absente.");
+  }
+
+  const specialists = contributions.filter((step) => step.agentId !== "jarvis");
+  if (!specialists.length) {
+    return contributions.map((step) => ({
+      agentId: step.agentId,
+      description: step.description,
+      dependsOnIndexes: [],
+    }));
+  }
+
+  return [
+    ...specialists.map((step) => ({
+      agentId: step.agentId,
+      description: step.description,
+      dependsOnIndexes: [],
+    })),
+    {
+      agentId: "jarvis",
+      description: `Centraliser et contrôler les contributions pour le directeur : ${consolidation.description}`,
+      dependsOnIndexes: specialists.map((_, index) => index),
+    },
+  ];
+}
+
 interface RoutingSignal {
   terms: readonly string[];
   weight?: number;
@@ -234,36 +274,60 @@ const ROUTING_SIGNALS: Readonly<Record<AgentId, readonly RoutingSignal[]>> = {
         "formateur",
         "atelier",
         "ateliers",
+        "pedagogie",
+        "apprentissage",
+        "apprenant",
+        "apprenants",
         "parcours pedagogique",
+        "parcours de formation",
+        "programme de formation",
+        "programmes de formation",
+        "support pedagogique",
+        "supports pedagogiques",
+        "conception pedagogique",
+        "evaluation des acquis",
         "montee en competence",
       ],
     },
+  ],
+  jarvis: [
     {
       terms: [
-        "procedure",
-        "procedures",
-        "mode operatoire",
-        "modes operatoires",
-        "onboarding",
-        "integration des nouveaux",
-      ],
-    },
-    {
-      terms: [
-        "organisation des equipes",
-        "organiser mon equipe",
-        "organiser les equipes",
-        "accompagnement operationnel",
-        "accompagner les equipes",
-        "encadrement des equipes",
-      ],
-    },
-    {
-      terms: [
-        "procedure d'onboarding",
-        "procedures d'onboarding",
-        "procedure d'integration",
-        "procedures d'integration",
+        "assistant executif",
+        "assistant executive",
+        "adjoint de direction",
+        "briefing executif",
+        "briefing quotidien",
+        "briefing hebdomadaire",
+        "rapport executif",
+        "rapport de direction",
+        "calendrier de direction",
+        "organiser mon agenda",
+        "gerer mon agenda",
+        "priorites de direction",
+        "coordonner les agents",
+        "coordonner les missions",
+        "deleguer une mission",
+        "deleguer les missions",
+        "historique des decisions",
+        "journal des decisions",
+        "suivi des actions",
+        "compte rendu de reunion",
+        "comptes rendus de reunion",
+        "preparer une reunion",
+        "rejoindre une reunion",
+        "rejoindre la reunion",
+        "rejoindre cette reunion",
+        "rejoindre google meet",
+        "participer a une reunion",
+        "participer a cette reunion",
+        "gerer mes emails",
+        "gerer mes courriels",
+        "rediger une reponse email",
+        "rediger une reponse courriel",
+        "envoyer un email",
+        "envoyer la reponse email",
+        "envoyer la reponse courriel",
       ],
     },
   ],
@@ -275,9 +339,18 @@ const AGENT_PRIORITY: readonly AgentId[] = [
   "marketing-seo",
   "content-creative",
   "training-executive",
+  "jarvis",
 ];
 
 const EXTERNAL_ACTION_TERMS = [
+  "ajouter au calendrier",
+  "planifier une reunion",
+  "rejoindre une reunion",
+  "rejoindre la reunion",
+  "rejoindre cette reunion",
+  "rejoindre google meet",
+  "participer a une reunion",
+  "participer a cette reunion",
   "envoyer",
   "envoie",
   "envoyez",

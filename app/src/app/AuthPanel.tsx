@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import { createAuthClient } from "better-auth/react";
+import OsrLogo from "./OsrLogo";
 
 const authClient = createAuthClient();
 type AuthMode = "sign-in" | "sign-up" | "forgot" | "reset";
@@ -143,29 +144,33 @@ function AuthPanelForm({
           : "Connexion";
 
   return (
-    <main style={styles.page}>
-      <section style={styles.card}>
-        <div style={styles.logoMark}>Ø</div>
-        <p style={styles.kicker}>OSR-AI · SYSTÈME D’INTELLIGENCE</p>
-        <h1 style={styles.title}>{title}</h1>
-        <p style={styles.intro}>
+    <main className="osr-auth-page" style={styles.page}>
+      <section className="osr-auth-card" style={styles.card}>
+        <div className="osr-auth-brand" aria-label="OSR-AI">
+          <OsrLogo variant="loading" />
+          <span className="osr-brand-caption">PLATEFORME D’INTELLIGENCE</span>
+        </div>
+        <p className="osr-auth-kicker" style={styles.kicker}>ACCÈS SÉCURISÉ</p>
+        <h1 className="osr-auth-title" style={styles.title}>{title}</h1>
+        <p className="osr-auth-intro" style={styles.intro}>
           Accédez à vos espaces de travail professionnels.
         </p>
-        <form onSubmit={(event) => void submit(event)} style={styles.form}>
+        <form className="osr-auth-form" onSubmit={(event) => void submit(event)} style={styles.form}>
           {mode === "sign-up" && (
-            <label style={styles.label}>
+            <label className="osr-auth-label" style={styles.label}>
               Nom
               <input
                 autoComplete="name"
                 required
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                className="osr-auth-input"
                 style={styles.input}
               />
             </label>
           )}
           {mode !== "reset" && (
-            <label style={styles.label}>
+            <label className="osr-auth-label" style={styles.label}>
               Adresse e-mail
               <input
                 autoComplete="email"
@@ -173,12 +178,13 @@ function AuthPanelForm({
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+                className="osr-auth-input"
                 style={styles.input}
               />
             </label>
           )}
           {(mode === "sign-in" || mode === "sign-up" || mode === "reset") && (
-            <label style={styles.label}>
+            <label className="osr-auth-label" style={styles.label}>
               {mode === "reset" ? "Nouveau mot de passe" : "Mot de passe"}
               <input
                 autoComplete={
@@ -190,6 +196,7 @@ function AuthPanelForm({
                 maxLength={128}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                className="osr-auth-input"
                 style={styles.input}
               />
               {(mode === "sign-up" || mode === "reset") && (
@@ -197,26 +204,26 @@ function AuthPanelForm({
               )}
             </label>
           )}
-          {error && <p role="alert" style={styles.error}>{error}</p>}
-          {message && <p role="status" style={styles.message}>{message}</p>}
-          <button type="submit" disabled={pending} style={styles.primary}>
+          {error && <p className="osr-auth-error" role="alert" style={styles.error}>{error}</p>}
+          {message && <p className="osr-auth-message" role="status" style={styles.message}>{message}</p>}
+          <button className="osr-auth-primary" type="submit" disabled={pending} style={styles.primary}>
             {pending ? "Patientez…" : title}
           </button>
         </form>
 
-        <div style={styles.links}>
+        <div className="osr-auth-links" style={styles.links}>
           {mode === "sign-in" && (
             <>
-              <button type="button" onClick={() => setMode("sign-up")} style={styles.link}>
+              <button className="osr-auth-link" type="button" onClick={() => setMode("sign-up")} style={styles.link}>
                 Créer un compte
               </button>
-              <button type="button" onClick={() => setMode("forgot")} style={styles.link}>
+              <button className="osr-auth-link" type="button" onClick={() => setMode("forgot")} style={styles.link}>
                 Mot de passe oublié ?
               </button>
             </>
           )}
           {mode !== "sign-in" && (
-            <button type="button" onClick={() => setMode("sign-in")} style={styles.link}>
+            <button className="osr-auth-link" type="button" onClick={() => setMode("sign-in")} style={styles.link}>
               Retour à la connexion
             </button>
           )}
@@ -242,16 +249,6 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid #28374B",
     borderRadius: 14,
     padding: 32,
-  },
-  logoMark: {
-    width: 42,
-    height: 42,
-    border: "1px solid #C6A15B",
-    borderRadius: 10,
-    display: "grid",
-    placeItems: "center",
-    color: "#C6A15B",
-    fontSize: 27,
   },
   kicker: { color: "#8995A8", fontSize: 9, letterSpacing: 2, marginTop: 22 },
   title: { fontSize: 24, margin: "10px 0" },

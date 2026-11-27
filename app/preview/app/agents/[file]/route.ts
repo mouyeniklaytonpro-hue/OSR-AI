@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const portraits = new Set(["alex.jpg", "elena.jpg", "marcus.jpg", "lina.jpg", "yanis.jpg", "Jarvis.jpg"]);
+const portraits = new Set(["alex.jpg", "elena.jpg", "marcus.jpg", "lina.jpg", "yanis.jpg", "Jarvis.jpg", "darius.jpg", "nisha.jpg", "kaito.jpg", "naomi.jpg"]);
 
 export async function GET(_request: Request, context: { params: Promise<{ file: string }> }) {
   const { file } = await context.params;
