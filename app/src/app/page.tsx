@@ -25,6 +25,7 @@ import GoogleIntegrations from "./GoogleIntegrations";
 import ActionGovernance from "./ActionGovernance";
 import SpatialScene from "./SpatialScene";
 import { DepartmentsPresentation } from "../../preview/app/maquette-3d/DepartmentsPage";
+import PreviewDepartments from "../../preview/app/Departments";
 import { previewAgents } from "../../preview/mock-data";
 import "../../preview/app/maquette-3d/departments.css";
 import { serverErrorReference } from "@/lib/mission-interface";
@@ -680,7 +681,7 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
         style={styles.sidebar}
       >
         <div className="osr-brand-lockup" aria-label="OSR-AI">
-          {active === "Overview" ? (
+          {active === "Overview" && !preview ? (
             <Image className="osr-logo osr-overview-logo" src={overviewLogo} alt="" />
           ) : <OsrLogo />}
         </div>
@@ -870,7 +871,7 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
           )}
 
           {active === "Departments" && (
-            <DepartmentsPresentation onAgent={selectAgent} onNavigate={() => setActive("Missions")} />
+            preview ? <PreviewDepartments /> : <DepartmentsPresentation onAgent={selectAgent} onNavigate={() => setActive("Missions")} />
           )}
 
           {active === "Workspace" && (
