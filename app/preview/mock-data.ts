@@ -225,7 +225,7 @@ export const previewDepartmentBaseline = {
   month: { missions: 3, projects: 5, tasks: 45, execution: 84 },
 } as const;
 
-export type PreviewDetailId = "alex" | "darius";
+export type PreviewDetailId = PreviewDepartmentAgentId;
 type DetailMission = Pick<PreviewDepartmentMission, "id" | "name" | "priority" | "dueDay" | "status" | "progress" | "project">;
 type DetailTask = { name: string; dueDay: number; priority: PreviewDepartmentMission["priority"] };
 export type PreviewDepartmentDetail = {
@@ -239,6 +239,8 @@ export type PreviewDepartmentDetail = {
   alerts: readonly string[];
   conversation: readonly [string, string];
   crossMission: { name: string; objective: string; lead: PreviewDepartmentAgentId; contributors: readonly PreviewDepartmentAgentId[]; status: string };
+  fixedLine?: string;
+  gradedAutonomy?: { autonomous: readonly string[]; validation: readonly string[] };
 };
 
 const existingDetailMission = (id: string): DetailMission => {
@@ -300,5 +302,194 @@ export const previewDepartmentDetails: Record<PreviewDetailId, PreviewDepartment
     alerts: ["Validation requise pour une proposition", "Une échéance fictive approche", "Une tâche reste à planifier"],
     conversation: ["Peux-tu m’aider à reprendre une routine sportive ?", "Nous pourrions préparer progressivement une routine de bien-être fictive."],
     crossMission: { name: "Semaine équilibrée", objective: "Préparer une organisation équilibrée.", lead: "darius", contributors: ["darius", "alex"], status: "À préparer" },
+    fixedLine: "Assistant de bien-être et de prévention, ne remplace pas un professionnel de santé.",
+  },
+  lina: {
+    responsibilities: ["Contenu", "Création", "Visuels", "Réseaux sociaux", "Communication"],
+    metrics: [
+      { label: "Contenus produits", value: "24", change: "+4" }, { label: "Publications réalisées", value: "18", change: "+3" },
+      { label: "Respect du calendrier", value: "92 %", change: "+2 pts" }, { label: "Engagement", value: "5,4 %", change: "+0,6 pt" },
+      { label: "Portée", value: "31 500", change: "+7 %" }, { label: "Performance des contenus", value: "78 %", change: "+3 pts" },
+    ],
+    missions: [
+      existingDetailMission("contenu"),
+      { id: "visuelle", name: "Campagne visuelle", priority: "Haute", dueDay: 7, status: "En cours", progress: 60, project: true },
+      { id: "sociaux", name: "Contenus sociaux", priority: "Moyenne", dueDay: 4, status: "À valider", progress: 85, project: true },
+      { id: "scripts", name: "Scripts vidéo", priority: "Normale", dueDay: 11, status: "En attente", progress: 30, project: false },
+      { id: "supports", name: "Supports de communication", priority: "Moyenne", dueDay: 3, status: "Terminées", progress: 100, project: false },
+    ],
+    tasks: [
+      { name: "Planifier les publications", dueDay: 2, priority: "Haute" }, { name: "Préparer les visuels", dueDay: 3, priority: "Haute" },
+      { name: "Rédiger les légendes", dueDay: 4, priority: "Moyenne" }, { name: "Relire un script vidéo", dueDay: 6, priority: "Normale" },
+      { name: "Vérifier l’identité visuelle", dueDay: 8, priority: "Moyenne" },
+    ],
+    modules: ["Stratégie éditoriale", "Création de contenu", "Rédaction", "Copywriting", "Identité visuelle", "Création graphique", "Production vidéo", "Réseaux sociaux"],
+    tools: ["Calendrier éditorial", "Création graphique", "Réseaux sociaux"],
+    activity: ["Calendrier mis à jour", "Visuels préparés", "Légendes rédigées", "Script relu", "Support finalisé"],
+    alerts: ["Validation requise pour un contenu", "Une échéance fictive approche", "Visuel à relire"],
+    conversation: ["Peux-tu proposer un calendrier éditorial ?", "Voici une proposition fictive de thèmes et de rythme de publication."],
+    crossMission: { name: "Formation interne", objective: "Préparer un contenu de formation.", lead: "yanis", contributors: ["yanis", "lina"], status: "À préparer" },
+  },
+  marcus: {
+    responsibilities: ["Stratégie", "Offres", "Positionnement", "Croissance", "Marché"],
+    metrics: [
+      { label: "Opportunités identifiées", value: "14", change: "+3" }, { label: "Objectifs commerciaux", value: "68 %", change: "+5 pts" },
+      { label: "Croissance prévisionnelle", value: "+12 %", change: "+1 pt" }, { label: "Rentabilité estimée", value: "21 %", change: "+2 pts" },
+      { label: "Performance des offres", value: "74 %", change: "+4 pts" }, { label: "Avancement stratégique", value: "63 %", change: "+6 pts" },
+    ],
+    missions: [
+      existingDetailMission("strategie"),
+      { id: "bp", name: "Business plan", priority: "Haute", dueDay: 9, status: "En cours", progress: 70, project: true },
+      { id: "marche", name: "Étude de marché", priority: "Moyenne", dueDay: 6, status: "En cours", progress: 55, project: true },
+      { id: "offre", name: "Offre commerciale", priority: "Moyenne", dueDay: 12, status: "En attente", progress: 40, project: false },
+      { id: "concurrence", name: "Analyse concurrentielle", priority: "Normale", dueDay: 4, status: "Terminées", progress: 100, project: false },
+    ],
+    tasks: [
+      { name: "Structurer l’offre", dueDay: 2, priority: "Haute" }, { name: "Comparer des positionnements", dueDay: 3, priority: "Moyenne" },
+      { name: "Relire le business plan", dueDay: 5, priority: "Haute" }, { name: "Préparer une grille tarifaire", dueDay: 6, priority: "Normale" },
+      { name: "Synthétiser le marché", dueDay: 8, priority: "Moyenne" },
+    ],
+    modules: ["Stratégie commerciale", "Étude de marché", "Analyse concurrentielle", "Positionnement", "Développement commercial", "Structuration des offres", "Stratégie tarifaire", "Plans de croissance"],
+    tools: ["Étude de marché", "Plan commercial", "Simulation tarifaire"],
+    activity: ["Offre structurée", "Marché analysé", "Plan relu", "Grille tarifaire préparée", "Synthèse rédigée"],
+    alerts: ["Validation requise pour une offre", "Une échéance fictive approche", "Hypothèse à confirmer"],
+    conversation: ["Peux-tu structurer une offre commerciale ?", "Voici une proposition fictive de structure et de positionnement."],
+    crossMission: { name: "Lancement commercial", objective: "Préparer un lancement coordonné.", lead: "marcus", contributors: ["marcus", "alex", "elena"], status: "À préparer" },
+  },
+  elena: {
+    responsibilities: ["Ventes", "Analyse", "Conversion", "Reporting", "Prévisions"],
+    metrics: [
+      { label: "Chiffre d’affaires", value: "48 000 €", change: "+6 %" }, { label: "Nombre de ventes", value: "132", change: "+11" },
+      { label: "Taux de conversion", value: "3,8 %", change: "+0,4 pt" }, { label: "Leads qualifiés", value: "64", change: "+8" },
+      { label: "Valeur moyenne des transactions", value: "364 €", change: "+12 €" }, { label: "Atteinte des objectifs", value: "87 %", change: "+3 pts" },
+    ],
+    missions: [
+      existingDetailMission("ventes"),
+      { id: "blocages", name: "Points de blocage", priority: "Haute", dueDay: 5, status: "En cours", progress: 60, project: true },
+      { id: "tunnel", name: "Tunnel de conversion", priority: "Moyenne", dueDay: 9, status: "En cours", progress: 50, project: true },
+      { id: "rapport", name: "Rapport commercial", priority: "Moyenne", dueDay: 7, status: "À valider", progress: 80, project: false },
+      { id: "previsions", name: "Prévisions de ventes", priority: "Normale", dueDay: 13, status: "En attente", progress: 25, project: false },
+    ],
+    tasks: [
+      { name: "Examiner le pipeline", dueDay: 2, priority: "Haute" }, { name: "Qualifier les leads", dueDay: 3, priority: "Haute" },
+      { name: "Analyser le tunnel", dueDay: 4, priority: "Moyenne" }, { name: "Préparer le rapport", dueDay: 6, priority: "Normale" },
+      { name: "Comparer les performances", dueDay: 8, priority: "Moyenne" },
+    ],
+    modules: ["Pipeline commercial", "Suivi des prospects", "Qualification des leads", "Analyse des ventes", "Optimisation des conversions", "Reporting", "Prévisions", "Suivi des objectifs"],
+    tools: ["Pipeline commercial", "Reporting", "Prévisions"],
+    activity: ["Pipeline examiné", "Leads qualifiés", "Tunnel analysé", "Rapport préparé", "Prévision esquissée"],
+    alerts: ["Validation requise pour un rapport", "Une échéance fictive approche", "Point de blocage à examiner"],
+    conversation: ["Peux-tu analyser mon tunnel de conversion ?", "Voici une analyse fictive des étapes et des points de blocage."],
+    crossMission: { name: "Campagne marketing", objective: "Mesurer une campagne coordonnée.", lead: "alex", contributors: ["alex", "lina", "elena"], status: "À préparer" },
+  },
+  yanis: {
+    responsibilities: ["Formation", "Compétences", "Pédagogie", "Documentation", "Processus"],
+    metrics: [
+      { label: "Formations créées", value: "6", change: "+1" }, { label: "Formations terminées", value: "4", change: "+1" },
+      { label: "Taux de progression", value: "68 %", change: "+5 pts" }, { label: "Compétences acquises", value: "21", change: "+4" },
+      { label: "Satisfaction", value: "4,5 / 5", change: "+0,1" }, { label: "Amélioration des processus", value: "+9 %", change: "+2 pts" },
+    ],
+    missions: [
+      existingDetailMission("formation"),
+      { id: "parcours", name: "Parcours pédagogique", priority: "Moyenne", dueDay: 8, status: "En cours", progress: 65, project: true },
+      { id: "doc", name: "Documentation interne", priority: "Normale", dueDay: 10, status: "En cours", progress: 50, project: true },
+      { id: "session", name: "Session de formation", priority: "Haute", dueDay: 6, status: "À valider", progress: 85, project: false },
+      { id: "besoins", name: "Besoins de compétences", priority: "Moyenne", dueDay: 3, status: "Terminées", progress: 100, project: false },
+    ],
+    tasks: [
+      { name: "Structurer le programme", dueDay: 2, priority: "Haute" }, { name: "Rédiger un module", dueDay: 4, priority: "Moyenne" },
+      { name: "Compléter la documentation", dueDay: 5, priority: "Normale" }, { name: "Préparer une session", dueDay: 6, priority: "Haute" },
+      { name: "Décrire un processus", dueDay: 9, priority: "Moyenne" },
+    ],
+    modules: ["Conception pédagogique", "Création de formations", "Parcours d’apprentissage", "Documentation", "Formation des équipes", "Gestion des connaissances", "Organisation interne", "Structuration des processus"],
+    tools: ["Plateforme de formation", "Documentation", "Suivi des compétences"],
+    activity: ["Programme structuré", "Module rédigé", "Documentation complétée", "Session préparée", "Processus décrit"],
+    alerts: ["Validation requise pour un programme", "Une échéance fictive approche", "Session à planifier"],
+    conversation: ["Peux-tu préparer un parcours de formation ?", "Voici une proposition fictive de modules et de progression."],
+    crossMission: { name: "Formation interne", objective: "Préparer un contenu de formation.", lead: "yanis", contributors: ["yanis", "lina"], status: "À préparer" },
+  },
+  nisha: {
+    responsibilities: ["Budget", "Épargne", "Patrimoine", "Investissement", "Éducation financière"],
+    metrics: [
+      { label: "Revenus", value: "2 000 €", change: "+100 €" }, { label: "Dépenses", value: "1 500 €", change: "−50 €" },
+      { label: "Capacité d’épargne", value: "500 €", change: "+150 €" }, { label: "Taux d’épargne", value: "25 %", change: "+3 pts" },
+      { label: "Abonnements récurrents", value: "6", change: "−1" }, { label: "Évolution du patrimoine", value: "+2 %", change: "+0,5 pt" },
+      { label: "Objectifs atteints", value: "3 / 5", change: "+1" },
+    ],
+    missions: [
+      existingDetailMission("epargne"),
+      { id: "depenses", name: "Analyser les dépenses", priority: "Haute", dueDay: 4, status: "En cours", progress: 70, project: true },
+      { id: "budget", name: "Construire un budget", priority: "Moyenne", dueDay: 8, status: "À valider", progress: 80, project: true },
+      { id: "immobilier", name: "Objectif immobilier", priority: "Normale", dueDay: 16, status: "En attente", progress: 20, project: false },
+      { id: "portefeuille", name: "Analyser un portefeuille", priority: "Moyenne", dueDay: 6, status: "Terminées", progress: 100, project: false },
+    ],
+    tasks: [
+      { name: "Catégoriser les dépenses", dueDay: 2, priority: "Haute" }, { name: "Esquisser un budget", dueDay: 3, priority: "Moyenne" },
+      { name: "Repérer des économies", dueDay: 5, priority: "Moyenne" }, { name: "Simuler une épargne", dueDay: 7, priority: "Normale" },
+      { name: "Relire les objectifs", dueDay: 9, priority: "Normale" },
+    ],
+    modules: ["Banking Intelligence", "Smart Budgeting", "Subscription Manager", "Savings & Goals", "Investment Intelligence", "Wealth Management", "Financial Academy", "Financial Planning"],
+    tools: ["Open Banking", "Banques compatibles", "Plateformes d’investissement"],
+    activity: ["Dépenses catégorisées", "Budget esquissé", "Économies repérées", "Simulation préparée", "Objectifs relus"],
+    alerts: ["Validation requise pour une simulation", "Une échéance fictive approche", "Objectif à relire"],
+    conversation: ["Peux-tu m’aider à construire un budget ?", "Voici une simulation pédagogique fictive, sans donnée réelle."],
+    crossMission: { name: "Objectif d’épargne", objective: "Préparer une simulation d’épargne.", lead: "nisha", contributors: ["nisha", "kaito"], status: "À préparer" },
+    fixedLine: "Information, éducation et simulation ; pas de conseil réglementé.",
+  },
+  kaito: {
+    responsibilities: ["Démarches", "Achats", "Réservations", "Livraisons", "Foyer"],
+    metrics: [
+      { label: "Tâches accomplies", value: "21", change: "+5" }, { label: "Tâches en attente", value: "6", change: "−2" },
+      { label: "Démarches suivies", value: "9", change: "+2" }, { label: "Réservations", value: "5", change: "+1" },
+      { label: "Temps économisé estimé", value: "6 h", change: "+1 h" }, { label: "Taux de réalisation", value: "89 %", change: "+4 pts" },
+    ],
+    missions: [
+      existingDetailMission("comparatif"),
+      { id: "demarches", name: "Organiser des démarches", priority: "Haute", dueDay: 5, status: "En cours", progress: 65, project: true },
+      { id: "achat", name: "Préparer un achat", priority: "Moyenne", dueDay: 7, status: "En cours", progress: 55, project: true },
+      { id: "colis", name: "Suivre un colis", priority: "Normale", dueDay: 3, status: "En attente", progress: 30, project: false },
+      { id: "service", name: "Réserver un service", priority: "Moyenne", dueDay: 6, status: "Terminées", progress: 100, project: false },
+    ],
+    tasks: [
+      { name: "Lister les démarches", dueDay: 2, priority: "Haute" }, { name: "Comparer des offres", dueDay: 3, priority: "Moyenne" },
+      { name: "Préparer une commande", dueDay: 4, priority: "Moyenne" }, { name: "Suivre une livraison", dueDay: 5, priority: "Normale" },
+      { name: "Organiser les tâches du foyer", dueDay: 8, priority: "Normale" },
+    ],
+    modules: ["Administrative Assistant", "Smart Shopping", "Delivery Manager", "Booking Assistant", "Home & Household", "Personal Task Manager", "Digital Assistance", "Action Automation"],
+    tools: ["Google Calendar", "Gmail", "Plateformes de livraison", "Sites marchands", "Réservation", "Applications domestiques"],
+    activity: ["Démarches listées", "Offres comparées", "Commande préparée", "Livraison suivie", "Tâches organisées"],
+    alerts: ["Validation requise avant toute action sensible", "Une échéance fictive approche", "Démarche à planifier"],
+    conversation: ["Peux-tu comparer des offres pour un achat ?", "Voici une comparaison fictive ; rien n’est commandé sans ta validation."],
+    crossMission: { name: "Programme sportif", objective: "Préparer un programme coordonné.", lead: "darius", contributors: ["darius", "kaito"], status: "À préparer" },
+    gradedAutonomy: {
+      autonomous: ["Recherche", "Comparaison", "Préparation de commande"],
+      validation: ["Achat et paiement", "Résiliation", "Envoi de documents sensibles"],
+    },
+  },
+  naomi: {
+    responsibilities: ["Loisirs", "Voyages", "Sorties", "Expériences", "Itinéraires"],
+    metrics: [
+      { label: "Activités organisées", value: "7", change: "+2" }, { label: "Voyages préparés", value: "2", change: "+1" },
+      { label: "Réservations", value: "4", change: "+1" }, { label: "Expériences réalisées", value: "5", change: "+1" },
+      { label: "Objectifs de loisirs", value: "70 %", change: "+5 pts" }, { label: "Respect du budget loisirs", value: "94 %", change: "+2 pts" },
+    ],
+    missions: [
+      existingDetailMission("sortie"),
+      { id: "weekend", name: "Organiser un week-end", priority: "Haute", dueDay: 6, status: "En cours", progress: 70, project: true },
+      { id: "vacances-prep", name: "Préparer des vacances", priority: "Moyenne", dueDay: 15, status: "En cours", progress: 45, project: true },
+      { id: "anniversaire", name: "Organiser un anniversaire", priority: "Moyenne", dueDay: 10, status: "À valider", progress: 80, project: false },
+      { id: "itineraire", name: "Construire un itinéraire", priority: "Normale", dueDay: 12, status: "En attente", progress: 30, project: false },
+    ],
+    tasks: [
+      { name: "Chercher une activité", dueDay: 2, priority: "Moyenne" }, { name: "Comparer des restaurants", dueDay: 3, priority: "Normale" },
+      { name: "Esquisser un itinéraire", dueDay: 5, priority: "Haute" }, { name: "Préparer une liste d’idées", dueDay: 6, priority: "Normale" },
+      { name: "Relire le budget loisirs", dueDay: 8, priority: "Moyenne" },
+    ],
+    modules: ["Entertainment Discovery", "Restaurants & Outings", "Travel Intelligence", "Experiences Finder", "Social Life Manager", "Free Time Intelligence", "Personalized Discovery", "Experience Planning"],
+    tools: ["Google Calendar", "Billetterie", "Plateformes de voyages", "Restauration", "Cartographie"],
+    activity: ["Activité trouvée", "Restaurants comparés", "Itinéraire esquissé", "Idées listées", "Budget relu"],
+    alerts: ["Validation requise pour une proposition", "Une échéance fictive approche", "Itinéraire à finaliser"],
+    conversation: ["Peux-tu préparer un week-end ?", "Voici une proposition fictive d’activités et d’itinéraire."],
+    crossMission: { name: "Organisation de vacances", objective: "Préparer des vacances coordonnées.", lead: "naomi", contributors: ["naomi", "nisha", "kaito"], status: "À préparer" },
   },
 };

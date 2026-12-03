@@ -46,7 +46,7 @@ export default function DepartmentDetail({ id, onBack, icon, start }: { id: Prev
       </div>
       <button type="button" className="dept-gold" disabled title="Prototype visuel">+ Nouvelle mission</button>
     </header>
-    {id === "darius" && <p className="dept-detail-disclaimer">Assistant de bien-être et de prévention, ne remplace pas un professionnel de santé.</p>}
+    {detail.fixedLine && <p className="dept-detail-disclaimer">{detail.fixedLine}</p>}
     <p className="dept-notice">Prototype visuel · Données fictives · Actions réelles désactivées</p>
 
     <section className="glass dept-detail-section" aria-label="Mission du département">
@@ -93,6 +93,12 @@ export default function DepartmentDetail({ id, onBack, icon, start }: { id: Prev
       <section className="glass dept-panel dept-detail-section" aria-label="Alertes et validations"><h3>Alertes et validations <small>· Fictif</small></h3>
         <ul className="dept-detail-list">{detail.alerts.map((alert) => <li key={alert}><span>◇ {alert}</span></li>)}</ul>
       </section>
+      {detail.gradedAutonomy && <section className="glass dept-panel dept-detail-section" aria-label="Autonomie graduée"><h3>Autonomie graduée <small>· Lecture seule</small></h3>
+        <ul className="dept-detail-list">
+          {detail.gradedAutonomy.autonomous.map((item) => <li key={item}><span>{item}</span><span>Autonome</span></li>)}
+          {detail.gradedAutonomy.validation.map((item) => <li key={item}><span>{item}</span><span>Validation explicite obligatoire</span></li>)}
+        </ul>
+      </section>}
       <section className="glass dept-panel dept-detail-section" aria-label={`Conversation avec ${agent.name}`}><h3>Conversation avec {agent.name} <small>· Fictif</small></h3>
         <div className="dept-detail-conversation"><p><strong>Vous :</strong> {detail.conversation[0]}</p><p><strong>{agent.name} :</strong> {detail.conversation[1]}</p></div>
         <input className="dept-detail-message" disabled placeholder={`Écrire un message à ${agent.name}…`} aria-label={`Écrire un message à ${agent.name} : prototype visuel`} />

@@ -24,6 +24,7 @@
 .dept-detail-metric svg { position: absolute; right: 8px; bottom: 8px; width: 20%; height: 20px; color: rgb(var(--tint) / 75%); }
 .dept-detail-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 10px; margin-bottom: 10px; }
 .dept-detail-grid > .dept-detail-section { margin: 0; }
+.dept-detail-grid > [aria-label="Autonomie graduée"] { order: 1; grid-column: 1 / -1; }
 .dept-detail-table th:nth-child(1) { width: 28%; }
 .dept-detail-table th:nth-child(2) { width: 15%; }
 .dept-detail-table th:nth-child(3) { width: 15%; }

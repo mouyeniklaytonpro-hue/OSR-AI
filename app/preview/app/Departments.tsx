@@ -164,9 +164,7 @@ export default function Departments() {
       <p><strong>Types de missions :</strong> {selectedDepartment.missionTypes.join(" · ")}</p>
       {selectedDepartment.plannedIntegrations.length > 0 && <p><strong>Intégrations prévues :</strong> {selectedDepartment.plannedIntegrations.join(" · ")}</p>}
       {selectedDepartment.disclaimer && <p>{selectedDepartment.disclaimer}</p>}
-      {selected === "alex" || selected === "darius"
-        ? <button type="button" className="dept-open-detail" onClick={() => setDetailId(selected)}>Ouvrir la page du département</button>
-        : <button type="button" className="dept-open-detail" disabled title="Page détaillée : à venir">Page détaillée : à venir</button>}
+      <button type="button" className="dept-open-detail" onClick={() => setDetailId(selected)}>Ouvrir la page du département</button>
       <button type="button" onClick={() => setSelected(null)}>Effacer la sélection</button>
     </section>}
 

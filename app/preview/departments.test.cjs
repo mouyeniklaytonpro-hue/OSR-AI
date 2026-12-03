@@ -171,11 +171,13 @@ test("taux d'exécution fictif entre 88 et 94 % et pastilles de département cou
   for (const label of ["Loisirs", "Conciergerie", "Finance", "Santé"]) assert.ok(labels.includes(label), label);
 });
 
-test("ouverture et retour conservent la sélection et les filtres", () => {
-  for (const [name, division, agent] of [["Marketing & SEO", "Work", "Alex"], ["Santé & Bien-être", "Life", "Darius"]]) {
+const everyDepartment = () => previewDepartments.map((department) => ({ department, agent: previewAgents.agents.find((item) => item.id === department.agentId) }));
+
+test("ouverture et retour conservent la sélection et les filtres pour les neuf départements", () => {
+  for (const { department, agent } of everyDepartment()) {
     state = [];
-    click(division);
-    click(`Filtrer les missions : ${name}, ${agent}`);
+    click(department.division === "WORK SUPPORT" ? "Work" : "Life");
+    click(`Filtrer les missions : ${department.name}, ${agent.name}`);
     const select = elements(render(), (node) => node.type === "select")[0];
     select.props.onChange({ target: { value: "month" } });
     const status = elements(render(), (node) => node.type === "button" && Array.isArray(node.props.children) && node.props.children[0] === "En cours")[0];
@@ -183,42 +185,44 @@ test("ouverture et retour conservent la sélection et les filtres", () => {
     const before = html();
     click("Ouvrir la page du département");
     const detail = render();
-    assert.equal(detail.props.id, agent.toLowerCase());
+    assert.equal(detail.props.id, agent.id);
     detail.props.onBack();
-    assert.equal(html(), before);
+    assert.equal(html(), before, department.name);
   }
 });
 
-test("pages détaillées contiennent les blocs, missions, modules et limites prévus", () => {
-  for (const [name, agent] of [["Marketing & SEO", "Alex"], ["Santé & Bien-être", "Darius"]]) {
+test("les neuf pages détaillées contiennent les douze blocs et les mentions prévues", () => {
+  for (const { department, agent } of everyDepartment()) {
     state = [];
-    click(`Filtrer les missions : ${name}, ${agent}`);
+    click(`Filtrer les missions : ${department.name}, ${agent.name}`);
     click("Ouvrir la page du département");
     const output = html();
-    for (const label of ["Mission du département", "Indicateurs de performance", "Missions en cours", "Projets actifs", "Liste des tâches", "Compétences et capacités", "Outils et intégrations", "Historique d’activité", "Alertes et validations", `Conversation avec ${agent}`, "Missions transversales via Jarvis"]) assert.ok(output.includes(label), label);
+    for (const label of ["Mission du département", "Indicateurs de performance", "Missions en cours", "Projets actifs", "Liste des tâches", "Compétences et capacités", "Outils et intégrations", "Historique d’activité", "Alertes et validations", `Conversation avec ${agent.name}`, "Missions transversales via Jarvis"]) assert.ok(output.includes(label), `${agent.name} ${label}`);
     assert.match(output, /Directeur :/);
     assert.doesNotMatch(output, /Voir tous les modules/);
-    assert.equal((output.match(/<li><span aria-hidden="true">✦<\/span><b>/g) ?? []).length, agent === "Alex" ? 8 : 7);
+    assert.equal((output.match(/<li><span aria-hidden="true">✦<\/span><b>/g) ?? []).length, agent.id === "darius" ? 7 : 8, agent.name);
     assert.ok(output.indexOf("Missions transversales via Jarvis") > output.indexOf("Conversation avec"));
     assert.match(output, /dept-detail-cross/);
     assert.match(output, /disabled="" placeholder="Écrire un message/);
     assert.doesNotMatch(output, /Connectée|Opérationnel/);
-    if (agent === "Darius") assert.match(output, /Assistant de bien-être et de prévention, ne remplace pas un professionnel de santé/);
+    assert.equal(output.includes("Autonomie graduée"), agent.id === "kaito", agent.name);
+    assert.equal(output.includes("Assistant de bien-être et de prévention, ne remplace pas un professionnel de santé"), agent.id === "darius");
+    assert.equal(output.includes("Information, éducation et simulation ; pas de conseil réglementé."), agent.id === "nisha");
   }
 });
 
-test("les sept autres pages détaillées sont désactivées", () => {
-  for (const department of previewDepartments.filter((item) => item.id !== "alex" && item.id !== "darius")) {
+test("plus aucun bouton de page détaillée désactivé", () => {
+  for (const { department, agent } of everyDepartment()) {
     state = [];
-    const agent = previewAgents.agents.find((item) => item.id === department.agentId);
     click(`Filtrer les missions : ${department.name}, ${agent.name}`);
-    const button = elements(render(), (node) => node.type === "button" && node.props.children === "Page détaillée : à venir")[0];
-    assert.ok(button?.props.disabled, department.name);
+    const tree = render();
+    assert.equal(elements(tree, (node) => node.type === "button" && node.props.children === "Page détaillée : à venir").length, 0, department.name);
+    assert.ok(elements(tree, (node) => node.type === "button" && node.props.children === "Ouvrir la page du département" && !node.props.disabled).length === 1, department.name);
   }
 });
 
 test("filtres, modules et tâches du détail répondent localement", () => {
-  for (const id of ["alex", "darius"]) {
+  for (const id of previewDepartments.map((item) => item.id)) {
     detailState = [];
     testDetailHooks = true;
     const renderDetail = () => { detailIndex = 0; return DepartmentDetail({ id, onBack() {}, icon: null, start: new Date(2026, 11, 1) }); };

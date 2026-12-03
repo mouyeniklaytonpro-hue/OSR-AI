@@ -28,7 +28,7 @@ const { previewAgents } = require("./mock-data.ts");
 const { GET: getPortrait } = require("./app/agents/[file]/route.ts");
 Module._load = originalLoad;
 
-test("l’aperçu présente les neuf agents fictifs par division et sélectionne Alex", () => {
+test("l’aperçu présente les neuf agents fictifs par division et sélectionne Darius", () => {
   const html = renderToStaticMarkup(React.createElement(Agents));
   assert.deepEqual(previewAgents.agents.map((agent) => agent.name), ["Alex", "Lina", "Marcus", "Elena", "Yanis", "Darius", "Nisha", "Kaito", "Naomi"]);
   for (const agent of previewAgents.agents) {
@@ -36,16 +36,27 @@ test("l’aperçu présente les neuf agents fictifs par division et sélectionne
   }
   assert.equal(previewAgents.agents.filter((agent) => agent.division === "WORK SUPPORT").length, 5);
   assert.equal(previewAgents.agents.filter((agent) => agent.division === "LIFE SUPPORT").length, 4);
-  assert.match(html, /9 agents en ligne \(fictif\)/);
-  assert.match(html, /Détail fictif de Alex/);
-  assert.match(html, /Écrire un message à Alex/);
+  assert.match(html, /9 agents en ligne<\/span>/);
+  assert.match(html, /Détail fictif de Darius/);
+  assert.match(html, /Écrire un message à Darius/);
   assert.equal((html.match(/role="tab"/g) || []).length, 4);
 });
 
 test("les actions et la saisie restent inertes dans l’aperçu", () => {
   const html = renderToStaticMarkup(React.createElement(Agents));
-  assert.equal((html.match(/aria-disabled="true"/g) || []).length, 17);
-  assert.match(html, /readOnly=""/);
+  for (const className of ["agents-button", "agents-button agents-button--gold", "agents-manage-division", "agents-card-arrow", "agents-quick-action", "agents-send"]) {
+    const buttons = [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map((match) => match[0])
+      .filter((button) => button.includes(`class="${className}"`));
+    assert.ok(buttons.length > 0, className);
+    for (const button of buttons) {
+      assert.match(button, /aria-disabled="true"/, className);
+      assert.match(button, /title="Désactivé en aperçu"/, className);
+    }
+  }
+  const input = html.match(/<input\b[^>]*>/)?.[0];
+  assert.ok(input);
+  assert.match(input, /aria-disabled="true"/);
+  assert.match(input, /readOnly=""/);
   assert.match(html, /actions désactivées en aperçu/);
 });
 
@@ -83,6 +94,9 @@ function elements(node, predicate) {
 
 test("les filtres, la sélection, la vue et les onglets restent locaux", () => {
   const originalUseState = React.useState;
+  const originalUseRef = React.useRef;
+  const originalUseEffect = React.useEffect;
+  const originalWindow = global.window;
   const state = [];
   let index = 0;
   React.useState = (initial) => {
@@ -90,6 +104,9 @@ test("les filtres, la sélection, la vue et les onglets restent locaux", () => {
     if (state[position] === undefined) state[position] = initial;
     return [state[position], (value) => { state[position] = value; }];
   };
+  React.useRef = (initial) => ({ current: initial });
+  React.useEffect = () => {};
+  global.window = { matchMedia: () => ({ matches: false }) };
   const render = () => { index = 0; return Agents(); };
   try {
     let tree = render();
@@ -105,9 +122,9 @@ test("les filtres, la sélection, la vue et les onglets restent locaux", () => {
     elements(tree, (item) => item.props["aria-label"] === "Vue liste")[0].props.onClick();
     tree = render();
     assert.equal(elements(tree, (item) => item.props.role === "tab" && item.props.children === "Tâches")[0].props["aria-selected"], true);
-    assert.equal(elements(tree, (item) => item.props.className === "agents-grid is-list").length, 1);
+    assert.equal(elements(tree, (item) => item.props.className?.includes("agents-grid--work is-list")).length, 1);
     assert.equal(elements(tree, (item) => item.props.className === "agents-empty").length, 1);
-    elements(tree, (item) => item.type === "button" && item.props.children === "LIFE SUPPORT")[0].props.onClick();
+    elements(tree, (item) => item.type === "button" && item.props.children === "Life Support (4)")[0].props.onClick();
     tree = render();
     const lifeCards = elements(tree, (item) => item.props.className?.includes("agents-card-select"));
     assert.equal(lifeCards.length, 4);
@@ -121,5 +138,9 @@ test("les filtres, la sélection, la vue et les onglets restent locaux", () => {
     assert.match(elements(tree, (item) => item.props.className?.includes("agents-card-select"))[0].props["aria-label"], /Darius/);
   } finally {
     React.useState = originalUseState;
+    React.useRef = originalUseRef;
+    React.useEffect = originalUseEffect;
+    if (originalWindow === undefined) delete global.window;
+    else global.window = originalWindow;
   }
 });
