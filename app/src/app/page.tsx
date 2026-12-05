@@ -29,6 +29,7 @@ import ActionGovernance from "./ActionGovernance";
 import SpatialScene from "./SpatialScene";
 import { DepartmentsPresentation } from "../../preview/app/maquette-3d/DepartmentsPage";
 import PreviewDepartments from "../../preview/app/Departments";
+import PreviewWorkspace from "../../preview/app/Workspace";
 import { previewAgents } from "../../preview/mock-data";
 import "../../preview/app/maquette-3d/departments.css";
 import { serverErrorReference } from "@/lib/mission-interface";
@@ -750,6 +751,7 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
           )}
 
           {active === "Workspace" && (
+            preview ? <PreviewWorkspace /> :
             <section
               className={`osr-brain${workspaceFullscreen ? " is-fullscreen" : ""}${selectedAgent ? ` osr-office-${selectedAgent}` : ""}`}
               style={styles.brain}

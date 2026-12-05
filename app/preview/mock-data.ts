@@ -493,3 +493,55 @@ export const previewDepartmentDetails: Record<PreviewDetailId, PreviewDepartment
     crossMission: { name: "Organisation de vacances", objective: "Préparer des vacances coordonnées.", lead: "naomi", contributors: ["naomi", "nisha", "kaito"], status: "À préparer" },
   },
 };
+
+export type PreviewWorkspaceStatus = "À faire" | "En cours" | "En validation" | "Terminé";
+export type PreviewWorkspaceProject = {
+  id: string;
+  title: string;
+  status: PreviewWorkspaceStatus;
+  agents: readonly PreviewDepartmentAgentId[];
+  note?: string;
+};
+
+export const previewWorkspace = {
+  projects: [
+    { id: "contenu", title: "Créer le plan de contenu du mois", status: "À faire", agents: ["lina"] },
+    { id: "campagne", title: "Préparer la campagne de lancement", status: "En cours", agents: ["alex"] },
+    { id: "ventes", title: "Analyser les ventes de la semaine", status: "Terminé", agents: ["elena"] },
+    { id: "marche", title: "Étude de marché", status: "En cours", agents: ["marcus"] },
+    { id: "formation", title: "Parcours de formation équipe", status: "À faire", agents: ["yanis"] },
+    { id: "sport", title: "Programme sportif 4 semaines", status: "En cours", agents: ["darius"] },
+    { id: "budget", title: "Budget du mois", status: "En validation", agents: ["nisha"] },
+    { id: "achat", title: "Comparer des offres pour un achat", status: "En validation", agents: ["kaito"], note: "Validation requise avant achat" },
+    { id: "weekend", title: "Préparer un week-end", status: "À faire", agents: ["naomi"] },
+    { id: "vacances", title: "Organisation de vacances", status: "En cours", agents: ["naomi", "nisha", "kaito"], note: "Jarvis" },
+    { id: "visuels", title: "Préparer des visuels", status: "En validation", agents: ["lina"] },
+    { id: "routine", title: "Organiser une routine de bien-être", status: "Terminé", agents: ["darius"] },
+  ] satisfies readonly PreviewWorkspaceProject[],
+  integrations: ["Google Drive", "Gmail", "Calendar", "Notion", "Slack", "Trello"],
+  activity: [
+    { agent: "lina", text: "a préparé des visuels", when: "Il y a 5 min" },
+    { agent: "marcus", text: "a structuré une étude", when: "Il y a 18 min" },
+    { agent: "alex", text: "a préparé une campagne", when: "Il y a 32 min" },
+    { agent: "darius", text: "a organisé une routine", when: "Il y a 46 min" },
+    { agent: "naomi", text: "a préparé une sortie", when: "Il y a 1 h" },
+  ] satisfies readonly { agent: PreviewDepartmentAgentId; text: string; when: string }[],
+  files: [
+    { name: "Plan commercial.pdf", size: "2,4 Mo", date: "Il y a 12 min", type: "PDF" },
+    { name: "Programme sportif.docx", size: "1,8 Mo", date: "Il y a 28 min", type: "DOC" },
+    { name: "Budget du mois.xlsx", size: "1,2 Mo", date: "Il y a 1 h", type: "XLS" },
+    { name: "Idées week-end.docx", size: "0,8 Mo", date: "Il y a 2 h", type: "DOC" },
+  ],
+  shortcuts: [
+    { title: "Générer un contenu", agent: "Lina" },
+    { title: "Analyser des données", agent: "Elena" },
+    { title: "Planifier ma semaine", agent: "Jarvis" },
+    { title: "Préparer un week-end", agent: "Naomi" },
+  ],
+  goals: [
+    { id: "content", title: "Préparer des contenus", done: true },
+    { id: "sales", title: "Analyser les ventes", done: true },
+    { id: "sport", title: "Organiser une routine sportive", done: false },
+    { id: "leisure", title: "Préparer un week-end", done: false },
+  ],
+} as const;
