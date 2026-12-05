@@ -1,0 +1,11 @@
+:root {
+  --design-bg: #faf6f5;
+  --design-ink: #111111;
+  --design-muted: #6b6f85;
+  --design-gold-start: #f0ab1c;
+  --design-gold-end: #d9890b;
+  --design-success: #1f9d55;
+  --design-radius-card: 24px;
+  --design-radius-pill: 999px;
+  --design-shadow-raised: -5px -5px 12px rgb(255 255 255 / 80%), 5px 5px 12px rgb(94 73 79 / 15%);
+}

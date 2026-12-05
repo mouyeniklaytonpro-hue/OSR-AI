@@ -1,4 +1,5 @@
 import "../../src/app/globals.css";
+import "../../src/app/design-tokens.css";
 import "../styles/tokens.css";
 import "../styles/glass.css";
 import "./overview.css";
