@@ -16,8 +16,11 @@ import TenantAdministration from "./TenantAdministration";
 import { AgentSelector } from "./WorkspaceControlCenter";
 import ExecutiveOverview from "./ExecutiveOverview";
 import OsrLogo from "./OsrLogo";
-import overviewLogo from "./overview-logo.webp";
 import appPackage from "../../package.json";
+import AppHeader from "./AppHeader";
+import AppSidebar from "./AppSidebar";
+import FloatingJarvis from "./FloatingJarvis";
+import "./app-shell.css";
 import AgentDirectory, { type AgentDirectoryIdentity } from "./AgentDirectory";
 import MissionsPanel from "./MissionsPanel";
 import AgentWidgets from "./AgentWidgets";
@@ -302,6 +305,7 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
   const [active, setActive] = useState<View>("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [floatingOpen, setFloatingOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(
     null,
   );
@@ -407,12 +411,12 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
     if (!workspaceFullscreen) return;
 
     function exitFullscreen(event: KeyboardEvent) {
-      if (event.key === "Escape") setWorkspaceFullscreen(false);
+      if (event.key === "Escape" && !floatingOpen) setWorkspaceFullscreen(false);
     }
 
     window.addEventListener("keydown", exitFullscreen);
     return () => window.removeEventListener("keydown", exitFullscreen);
-  }, [workspaceFullscreen]);
+  }, [workspaceFullscreen, floatingOpen]);
 
   if (!sessionLoaded) {
     return (
@@ -490,10 +494,10 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
     setSelectedAgent(agentId);
   }
 
-  async function sendMessage() {
-    const activeConversationKey = conversationKey;
-    const preferredAgentId = selectedAgent;
-    const message = prompt.trim();
+  async function sendMessage(agentOverride?: AgentId) {
+    const preferredAgentId = agentOverride ?? selectedAgent;
+    const activeConversationKey: ConversationKey = preferredAgentId ?? "auto";
+    const message = (draftsByAgent[activeConversationKey] ?? "").trim();
     if (!message || isSending) return;
 
     setMessagesByAgent((previous) => ({
@@ -663,97 +667,21 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
     : null;
 
   return (
-    <main className={`osr-app${active === "Workspace" ? " is-workspace-app" : ""}`} style={styles.app}>
+    <main className={`osr-app osr-refonte${active === "Workspace" ? " is-workspace-app" : ""}`} style={styles.app}>
       {preview && <div className="osr-preview-notice" role="note">
         PRÉVISUALISATION LOCALE — DONNÉES FICTIVES — ACTIONS RÉELLES DÉSACTIVÉES
       </div>}
-      {menuOpen && (
-        <button
-          type="button"
-          className="osr-menu-backdrop"
-          aria-label="Fermer le menu"
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-      <aside
-        id="osr-navigation"
-        className={`osr-sidebar${menuOpen ? " is-open" : ""}`}
-        style={styles.sidebar}
-      >
-        <div className="osr-brand-lockup" aria-label="OSR-AI">
-          {active === "Overview" && !preview ? (
-            <Image className="osr-logo osr-overview-logo" src={overviewLogo} alt="" />
-          ) : <OsrLogo />}
-        </div>
-
-        <button
-          type="button"
-          className="osr-mobile-menu-button"
-          aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-controls="osr-main-navigation"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span /><span /><span />
-        </button>
-
-        <div className="osr-sidebar-profile" title={`${userDisplayName} · ${formatRole(activeTenant?.role ?? "member")}`}>
-          <div className="osr-profile-avatar" aria-hidden="true">{userInitials}</div>
-          <div className="osr-sidebar-profile-copy">
-            <div className="osr-profile-name">{userDisplayName}</div>
-            <div className="osr-profile-role">{formatRole(activeTenant?.role ?? "member")}</div>
-          </div>
-        </div>
-
-        <div className="osr-nav-label" style={styles.navLabel}>MENU PRINCIPAL</div>
-
-        <nav id="osr-main-navigation" aria-label="Navigation principale">
-          {navItems.map((item) => (
-            <button
-              key={item}
-              onClick={() => {
-                setActive(item);
-                setMenuOpen(false);
-              }}
-              type="button"
-              aria-current={active === item ? "page" : undefined}
-              aria-label={navLabels[item]}
-              data-tooltip={navLabels[item]}
-              className="osr-nav-item"
-              style={{
-                ...styles.navItem,
-                ...(active === item ? styles.navActive : {}),
-              }}
-            >
-              <span className="osr-nav-icon" aria-hidden="true">{navIcons[item]}</span>
-              <span className="osr-nav-text">{navLabels[item]}</span>
-              {item === "AI Agents" && (
-                <span className="osr-nav-count" style={styles.navCount}>{preview ? previewAgents.agents.length : AGENT_IDS.length}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        <div className="osr-sidebar-account" style={styles.sidebarBottom}>
-          <div className="osr-sidebar-group" role="group" aria-label="OSR Group">
-            <span className="osr-sidebar-group-title">OSR Group</span>
-            <ul>
-              {appSession.tenants.map((tenant) => (
-                <li
-                  key={tenant.id}
-                  className={tenant.id === appSession.activeTenantId ? "is-active" : undefined}
-                  title={tenant.name}
-                  aria-current={tenant.id === appSession.activeTenantId ? "true" : undefined}
-                >
-                  <span aria-hidden="true" />
-                  <span className="osr-sidebar-company-name">{tenant.name}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="osr-sidebar-version">{active === "Overview" ? "OSR-AI © 2026" : "OSR-AI"} <span>v{appPackage.version}</span></div>
-        </div>
-      </aside>
+      <AppHeader active={active} onNavigate={(view) => { setActive(view); setMenuOpen(false); }}
+        tenants={appSession.tenants} activeTenantId={appSession.activeTenantId}
+        onChangeTenant={(id) => void changeTenant(id)} onSignOut={() => void signOut()}
+        userName={userDisplayName} userInitials={userInitials} formatRole={formatRole} preview={preview}
+        notificationsOpen={notificationsOpen} onToggleNotifications={() => setNotificationsOpen((open) => !open)}
+        menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)}
+        agentCount={preview ? previewAgents.agents.length : AGENT_IDS.length} version={appPackage.version}
+        legacyItems={navItems.filter((item) => item === "Departments" || item === "Analytics")
+          .map((item) => ({ view: item, label: navLabels[item], icon: navIcons[item] }))} />
+      <AppSidebar active={active} menuOpen={menuOpen}
+        onNavigate={setActive} onOpenConversation={() => setFloatingOpen(true)} onCloseMenu={() => setMenuOpen(false)} />
 
       <section
         className={`osr-main${active === "Workspace" ? " is-workspace-main" : ""}`}
@@ -784,59 +712,6 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
                 disabled
               />
             )}
-            <select
-              className="osr-tenant-switcher"
-              aria-label="Entreprise active"
-              value={appSession.activeTenantId ?? ""}
-              disabled={preview}
-              onChange={(event) => void changeTenant(event.target.value)}
-              style={styles.tenantSwitcher}
-            >
-              {appSession.tenants.map((tenant) => (
-                <option key={tenant.id} value={tenant.id}>
-                  {tenant.name} · {formatRole(tenant.role)}
-                </option>
-              ))}
-            </select>
-            <button
-              className="osr-sign-out"
-              type="button"
-              disabled={preview}
-              onClick={() => void signOut()}
-              style={styles.signOutButton}
-            >
-              Déconnexion
-            </button>
-            <div className="osr-notification-wrap">
-              <button
-                type="button"
-                aria-label="Notifications"
-                aria-expanded={notificationsOpen}
-                onClick={() => setNotificationsOpen((open) => !open)}
-                style={styles.headerButton}
-              >
-                ◉
-              </button>
-              {notificationsOpen && (
-                <div className="osr-notification-panel" role="status">
-                  <strong>Notifications</strong>
-                  <p>Le flux de notifications n’est pas encore connecté.</p>
-                </div>
-              )}
-            </div>
-            <button
-              className="osr-header-settings"
-              type="button"
-              aria-label="Ouvrir les paramètres"
-              onClick={() => setActive("Settings")}
-              style={styles.headerButton}
-            >
-              ⚙
-            </button>
-            <div className="osr-header-profile">
-              <span className="osr-header-avatar">{userInitials}</span>
-              <span>{userDisplayName}</span>
-            </div>
           </div>
         </header>
 
@@ -1222,6 +1097,10 @@ export default function Home({ preview = false }: { preview?: boolean } = {}) {
           </footer>
         </div>
       </section>
+      <FloatingJarvis open={floatingOpen} onOpen={() => setFloatingOpen(true)} onClose={() => setFloatingOpen(false)}
+        messagesByAgent={messagesByAgent} draftsByAgent={draftsByAgent}
+        onDraftChange={(id, draft) => setDraftsByAgent((previous) => ({ ...previous, [id]: draft }))}
+        onSend={(id) => void sendMessage(id)} isSending={isSending} error={requestError} preview={preview} />
     </main>
   );
 }
