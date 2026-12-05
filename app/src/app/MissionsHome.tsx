@@ -16,9 +16,9 @@ export function taskProgress(tasks: MissionSupervision["tasks"]): number | null 
 }
 
 const keyOf = (mission: Mission) => `${mission.workspaceId}:${mission.id}`;
-const isVisualAgentId = (id: string): id is VisualAgentId => Object.hasOwn(agentVisualConfig, id);
+export const isVisualAgentId = (id: string): id is VisualAgentId => Object.hasOwn(agentVisualConfig, id);
 
-function alerts(mission: Mission, snapshot?: MissionSnapshot) {
+export function alerts(mission: Mission, snapshot?: MissionSnapshot) {
   const tasks = snapshot?.supervision.tasks ?? [];
   const issues = snapshot?.supervision.issues ?? [];
   return {
@@ -45,40 +45,43 @@ function AgentSpheres({ snapshot }: { snapshot?: MissionSnapshot }) {
     </span>)}</div>;
 }
 
-function Progress({ snapshot, detailLoading }: { snapshot?: MissionSnapshot; detailLoading: boolean }) {
+export function Progress({ snapshot, detailLoading, showUnavailable = false }: {
+  snapshot?: MissionSnapshot; detailLoading: boolean; showUnavailable?: boolean;
+}) {
   const percentage = snapshot ? taskProgress(snapshot.supervision.tasks) : null;
-  if (percentage === null) return <span>{detailLoading && !snapshot ? "Chargement du suivi…" : "Progression indisponible"}</span>;
+  if (percentage === null && !showUnavailable) return <span>{detailLoading && !snapshot ? "Chargement du suivi…" : "Progression indisponible"}</span>;
   return <span className="missions-home-progress">
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <defs><linearGradient id="missions-progress-gold" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#ffc757" /><stop offset="55%" stopColor="#e99609" /><stop offset="100%" stopColor="#c97b00" />
       </linearGradient></defs>
       <circle cx="60" cy="60" r="52" pathLength="100" />
-      <circle cx="60" cy="60" r="52" pathLength="100" strokeDasharray={`${percentage} 100`} />
+      {percentage !== null && <circle cx="60" cy="60" r="52" pathLength="100" strokeDasharray={`${percentage} 100`} />}
     </svg>
-    <span><SphereAvatar agentId="jarvis" size="sm" glow /><strong>{percentage} %</strong></span>
+    <span><SphereAvatar agentId="jarvis" size="sm" glow /><strong>{percentage === null ? "Indisponible" : `${percentage} %`}</strong></span>
   </span>;
 }
 
-function dateLabel(mission: Mission) {
+export function dateLabel(mission: Mission) {
   if (!mission.dueAt) return "Échéance non renseignée";
   const date = new Date(mission.dueAt);
   return Number.isNaN(date.getTime()) ? "Échéance indisponible" : `Échéance : ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-function readyForReview(mission: Mission, snapshot?: MissionSnapshot) {
+export function readyForReview(mission: Mission, snapshot?: MissionSnapshot) {
   const tasks = snapshot?.supervision.tasks;
   return !missionIsFinished(mission.lifecycle) && Boolean(tasks?.length) &&
     tasks?.every((task) => task.status === "succeeded") === true;
 }
 
-export default function MissionsHome({ overview, preview, canManage, operationError, onOpenControl, onChoose, onCreate }: {
+export default function MissionsHome({ overview, preview, canManage, operationError, onOpenControl, onChoose, onAlert, onCreate }: {
   overview: ReturnType<typeof useMissionOverview>;
   preview: boolean;
   canManage: boolean;
   operationError: string;
   onOpenControl: () => void;
   onChoose: (mission: Mission) => void;
+  onAlert: (mission: Mission) => void;
   onCreate: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("in_progress");
@@ -95,8 +98,8 @@ export default function MissionsHome({ overview, preview, canManage, operationEr
   function badges(mission: Mission) {
     const status = alerts(mission, byKey.get(keyOf(mission)));
     return <span className="missions-home-badges">
-      {status.validation && <button type="button" onClick={() => onChoose(mission)}>Validation requise · Mission Control</button>}
-      {status.error && <button type="button" onClick={() => onChoose(mission)}>Erreur ou attention · Mission Control</button>}
+      {status.validation && <button type="button" onClick={() => onAlert(mission)}>Validation requise · Mission Control</button>}
+      {status.error && <button type="button" onClick={() => onAlert(mission)}>Erreur ou attention · Mission Control</button>}
     </span>;
   }
   return <section className="missions-home" aria-label="Missions">

@@ -25,6 +25,14 @@ const tasks = [
   [{ ...task, id: "demo-task-4", description: "Exemple fictif : étudier le marché", agent: { profileKey: "business-strategist", name: "Marcus" } }],
   [{ ...task, id: "demo-task-5", description: "Exemple fictif : organiser une session", status: "running", agent: { profileKey: "training-executive", name: "Yanis" } }],
 ];
+const deliverables = [
+  ["Plan de prospection", "Visuels", "Rapport"].map((title, index) => ({
+    id: `demo-deliverable-${index + 1}`, title: `Exemple fictif : ${title}`,
+    status: "draft", createdAt: mission.createdAt, required: false, versions: [], decisions: [], canReview: false,
+  })),
+  [],
+  [],
+];
 const blocked = () => NextResponse.json(
   { error: "Action indisponible : prévisualisation locale en lecture seule." },
   { status: 403, headers: { "Cache-Control": "no-store" } },
@@ -48,8 +56,8 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     const view = url.searchParams.get("view");
     const index = missions.findIndex((item) => item.id === id);
     if (!id && !view) data = missions;
-    else if (index >= 0 && view === "supervision") data = { mission: missions[index], tasks: tasks[index], deliverables: [], readyTaskIds: [], issues: [] };
-    else if (index >= 0 && view === "deliverables") data = { deliverables: [] };
+    else if (index >= 0 && view === "supervision") data = { mission: missions[index], tasks: tasks[index], deliverables: deliverables[index], readyTaskIds: [], issues: [] };
+    else if (index >= 0 && view === "deliverables") data = { deliverables: deliverables[index] };
     else return blocked();
   } else {
     return blocked();

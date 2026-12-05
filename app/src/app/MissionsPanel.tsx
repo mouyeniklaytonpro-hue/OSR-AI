@@ -9,6 +9,7 @@ import DeliverablesPanel from "./DeliverablesPanel";
 import { missionUrl, useMissionOverview, type Mission, type Workspace } from "./useMissionOverview";
 import MissionControl from "./MissionControl";
 import MissionsHome from "./MissionsHome";
+import MissionRoom from "./MissionRoom";
 
 type Supervision = Omit<MissionSupervision, "mission">;
 type Capability = {
@@ -55,8 +56,8 @@ export function MissionList({ missions, workspaces, selectedId, onSelect }: {
   ))}</div>;
 }
 
-export default function MissionsPanel({ workspaces, canManage, onSelectAgent, preview = false }: {
-  workspaces: Workspace[]; canManage: boolean; onSelectAgent?: (agentId: AgentId) => void; preview?: boolean;
+export default function MissionsPanel({ workspaces, canManage, onSelectAgent, onOpenJarvis, preview = false }: {
+  workspaces: Workspace[]; canManage: boolean; onSelectAgent?: (agentId: AgentId) => void; onOpenJarvis: () => void; preview?: boolean;
 }) {
   const [selected, setSelected] = useState<Mission | null>(null);
   const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
@@ -68,6 +69,7 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
   const [data, setData] = useState<{ supervision: Supervision; permissions: Permissions | null } | null>(null);
   const [creationOpen, setCreationOpen] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -84,7 +86,7 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
   }, [controlOpen, selected]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!controlOpen || !selected) return;
     const controller = new AbortController();
     async function load() {
       setDetailLoading(true);
@@ -104,7 +106,7 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
     }
     void load();
     return () => controller.abort();
-  }, [selected, canManage, revision]);
+  }, [controlOpen, selected, canManage, revision]);
 
   async function post(body: Record<string, unknown>, success: string, execution = false) {
     setPending(true);
@@ -162,19 +164,24 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
       detail?.focus({ preventScroll: true });
       detail?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
-      setControlOpen(true);
+      setRoomOpen(true);
     }
   }
 
   const current = selected ? missions.find((mission) => mission.id === selected.id && mission.workspaceId === selected.workspaceId) ?? selected : null;
   const scope = current ? { workspaceId: current.workspaceId, missionId: current.id } : null;
   const editable = current && current.lifecycle !== "archived" && current.lifecycle !== "delivered";
+  if (!controlOpen && roomOpen && current) return <MissionRoom key={`${current.workspaceId}:${current.id}`} mission={current}
+    snapshot={overview.snapshots.find((item) => item.mission.id === current.id && item.mission.workspaceId === current.workspaceId)}
+    loading={overview.loading || overview.detailLoading} error={overview.error || overview.detailError || error}
+    preview={preview} onBack={() => setRoomOpen(false)} onOpenControl={() => setControlOpen(true)} onOpenJarvis={onOpenJarvis} />;
   if (!controlOpen) return <MissionsHome overview={overview} preview={preview} canManage={canManage} operationError={error}
     onOpenControl={() => setControlOpen(true)} onChoose={choose}
+    onAlert={(mission) => { choose(mission); setRoomOpen(false); setControlOpen(true); }}
     onCreate={() => { setCreationOpen(true); setControlOpen(true); }} />;
 
   return <section className="osr-missions">
-    <button type="button" className="missions-home-back" onClick={() => setControlOpen(false)}>← Retour aux missions</button>
+    <button type="button" className="missions-home-back" onClick={() => { setControlOpen(false); setRoomOpen(false); }}>← Retour aux missions</button>
     <div className="osr-missions-heading">
       <div><span className="osr-command-eyebrow">PILOTAGE DE L’ACTIVITÉ</span><h2>Mission Control</h2>
         <p>Centre de commandement et de supervision des opérations OSR-AI.</p></div>

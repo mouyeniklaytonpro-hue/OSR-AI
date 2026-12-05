@@ -13,10 +13,12 @@ type Message = {
   humanApprovalRequired?: boolean;
 };
 
-export default function FloatingJarvis({ open, onOpen, onClose, messagesByAgent, draftsByAgent, onDraftChange, onSend, isSending, error, preview }: {
+export default function FloatingJarvis({ open, onOpen, onClose, selected, onSelect, messagesByAgent, draftsByAgent, onDraftChange, onSend, isSending, error, preview }: {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  selected: AgentId;
+  onSelect: (id: AgentId) => void;
   messagesByAgent: Partial<Record<AgentId, readonly Message[]>>;
   draftsByAgent: Partial<Record<AgentId, string>>;
   onDraftChange: (id: AgentId, draft: string) => void;
@@ -25,7 +27,6 @@ export default function FloatingJarvis({ open, onOpen, onClose, messagesByAgent,
   error: string;
   preview: boolean;
 }) {
-  const [selected, setSelected] = useState<AgentId>("jarvis");
   const [unavailableNotice, setUnavailableNotice] = useState("");
   useEffect(() => {
     if (!open) return;
@@ -61,7 +62,7 @@ export default function FloatingJarvis({ open, onOpen, onClose, messagesByAgent,
                   return;
                 }
                 setUnavailableNotice("");
-                setSelected(agentId);
+                onSelect(agentId);
               }}>
               <SphereAvatar agentId={id} size="xs" glow={selected === id} muted={unavailable} />
             </button>;

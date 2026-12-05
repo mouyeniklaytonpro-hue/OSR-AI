@@ -30,6 +30,13 @@ test("preview returns only fictional read data", async () => {
   );
   assert.equal(mission.status, 200);
   assert.equal((await mission.json()).tasks[0].status, "succeeded");
+  const deliverables = await route.GET(
+    new Request("http://localhost/api/missions?workspaceId=demo-workspace&missionId=demo-mission&view=deliverables"),
+    context("missions"),
+  );
+  const examples = (await deliverables.json()).deliverables;
+  assert.equal(examples.length, 3);
+  assert.ok(examples.every((item) => item.title.startsWith("Exemple fictif") && !item.canReview));
   const list = await route.GET(new Request("http://localhost/api/missions?workspaceId=demo-workspace"), context("missions"));
   const missions = await list.json();
   assert.equal(missions.length, 3);

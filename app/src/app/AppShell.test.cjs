@@ -27,9 +27,7 @@ Module._load = function (request, parent, isMain) {
   if (request === "react" && parent?.filename.endsWith("/FloatingJarvis.tsx")) {
     return {
       ...React,
-      useState: (initial) => initial === "jarvis"
-        ? [selected, (value) => { selected = value; }]
-        : [unavailableNotice, (value) => { unavailableNotice = value; }],
+      useState: () => [unavailableNotice, (value) => { unavailableNotice = value; }],
       useEffect: (effect) => effect(),
     };
   }
@@ -87,6 +85,7 @@ test("le panneau s’ouvre depuis la sidebar et se ferme par bouton ou Échap", 
   let open = false;
   const props = {
     onOpen: () => { open = true; }, onClose: () => { open = false; },
+    selected, onSelect: (value) => { selected = value; },
     messagesByAgent: {}, draftsByAgent: {}, onDraftChange() {}, onSend() {},
     isSending: false, error: "", preview: false,
   };
@@ -116,7 +115,7 @@ test("les quatre agents indisponibles ne peuvent pas être sélectionnés", () =
   const previousWindow = global.window;
   global.window = { addEventListener() {}, removeEventListener() {} };
   try {
-    const props = { open: true, onOpen() {}, onClose() {}, messagesByAgent: {}, draftsByAgent: {},
+    const props = { open: true, onOpen() {}, onClose() {}, selected, onSelect: (value) => { selected = value; }, messagesByAgent: {}, draftsByAgent: {},
       onDraftChange() {}, onSend() {}, isSending: false, error: "", preview: false };
     const tree = FloatingJarvis(props);
     for (const name of ["Darius", "Nisha", "Kaito", "Naomi"]) {
@@ -141,14 +140,14 @@ test("la conversation et le brouillon partagés restent accessibles après ferme
   try {
     const messages = { jarvis: [{ role: "user", content: "Demande conservée" }] };
     const drafts = { jarvis: "Brouillon conservé" };
-    const props = { onOpen() {}, onClose() {}, messagesByAgent: messages, draftsByAgent: drafts,
+    const props = { onOpen() {}, onClose() {}, onSelect: (value) => { selected = value; }, messagesByAgent: messages, draftsByAgent: drafts,
       onDraftChange() {}, onSend() {}, isSending: false, error: "", preview: false };
-    const panel = FloatingJarvis({ ...props, open: true });
+    const panel = FloatingJarvis({ ...props, selected, open: true });
     elements(panel, (node) => node.props["aria-label"] === "Alex")[0].props.onClick();
-    FloatingJarvis({ ...props, open: false });
-    const alexPanel = FloatingJarvis({ ...props, open: true });
+    FloatingJarvis({ ...props, selected, open: false });
+    const alexPanel = FloatingJarvis({ ...props, selected, open: true });
     elements(alexPanel, (node) => node.props["aria-label"] === "Jarvis")[0].props.onClick();
-    const restored = FloatingJarvis({ ...props, open: true });
+    const restored = FloatingJarvis({ ...props, selected, open: true });
     const html = renderToStaticMarkup(restored);
     assert.match(html, /Demande conservée/);
     assert.match(html, /value="Brouillon conservé"/);

@@ -48,6 +48,7 @@ function elements(node, predicate) {
 function props(data, calls = []) {
   return { overview: data, preview: false, canManage: true, operationError: "",
     onOpenControl: () => calls.push("control"), onChoose: (item) => calls.push(item.id),
+    onAlert: (item) => calls.push(item.id),
     onCreate: () => calls.push("create") };
 }
 
@@ -200,7 +201,7 @@ test("depuis la liste : Mission Control conserve création, actions et validatio
     index = 0;
     return component(componentProps);
   };
-  const panel = () => render(MissionsPanel, { workspaces: [workspace], canManage: true }, "panel");
+  const panel = () => render(MissionsPanel, { workspaces: [workspace], canManage: true, onOpenJarvis() {} }, "panel");
   const home = () => MissionsHome(panel().props);
   const button = (tree, label) => {
     const found = elements(tree, (node) => node.type === "button" && node.props.children === label)[0];
@@ -226,6 +227,10 @@ test("depuis la liste : Mission Control conserve création, actions et validatio
   assert.ok(elements(tree, (node) => node.type === "h2" && node.props.children === "Mission Control").length);
   button(tree, "← Retour aux missions").props.onClick();
   button(home(), "Ouvrir la mission →").props.onClick();
+  tree = panel();
+  assert.equal(tree.type.name, "MissionRoom");
+  assert.equal(tree.props.mission.id, "active");
+  tree.props.onOpenControl();
   tree = panel();
   assert.ok(elements(tree, (node) => node.type === "h2" && node.props.children === "Mission Control").length);
   button(tree, "Passer : En attente").props.onClick();

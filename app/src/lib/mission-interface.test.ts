@@ -164,7 +164,7 @@ test("les filtres et le kanban respectent les statuts métier", () => {
 
 test("Mission Control ne présente pas les compteurs en chargement comme des données réelles", () => {
   const html = renderToStaticMarkup(createElement(MissionsPanel, {
-    workspaces: [{ id: "w", name: "Espace" }], canManage: true,
+    workspaces: [{ id: "w", name: "Espace" }], canManage: true, onOpenJarvis() {},
   }));
   assert.match(html, /Mission Control/);
   assert.match(html, /Nouvelle mission/);

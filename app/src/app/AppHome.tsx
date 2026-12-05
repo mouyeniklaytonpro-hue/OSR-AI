@@ -309,6 +309,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [floatingOpen, setFloatingOpen] = useState(false);
+  const [floatingAgent, setFloatingAgent] = useState<AgentId>("jarvis");
   const [agentDirectoryOpen, setAgentDirectoryOpen] = useState(false);
   const [overviewDetailOpen, setOverviewDetailOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(
@@ -1035,7 +1036,8 @@ export default function Home({ preview = false }: { preview?: boolean }) {
 
           {active === "Missions" && (
             <MissionsPanel key={appSession.activeTenantId} workspaces={appSession.workspaces}
-              canManage={activeTenant?.role === "owner"} onSelectAgent={selectAgent} preview={preview} />
+              canManage={activeTenant?.role === "owner"} onSelectAgent={selectAgent} preview={preview}
+              onOpenJarvis={() => { setFloatingAgent("jarvis"); setFloatingOpen(true); }} />
           )}
 
           {active === "Integrations" && (
@@ -1112,6 +1114,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
         </div>
       </section>
       <FloatingJarvis open={floatingOpen} onOpen={() => setFloatingOpen(true)} onClose={() => setFloatingOpen(false)}
+        selected={floatingAgent} onSelect={setFloatingAgent}
         messagesByAgent={messagesByAgent} draftsByAgent={draftsByAgent}
         onDraftChange={(id, draft) => setDraftsByAgent((previous) => ({ ...previous, [id]: draft }))}
         onSend={(id) => void sendMessage(id)} isSending={isSending} error={requestError} preview={preview} />

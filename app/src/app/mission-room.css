@@ -1,0 +1,45 @@
+.osr-app.osr-refonte:has(.mission-room),
+.osr-app .osr-main:has(.mission-room),
+.osr-app .osr-content:has(.mission-room) { background: var(--design-bg) !important; }
+.osr-app .osr-main:has(.mission-room) > .osr-header { display: none !important; }
+.osr-app .osr-content:has(.mission-room) { padding: 28px 32px 48px !important; }
+.osr-app .mission-room { max-width: 1500px; margin: auto; color: var(--design-ink); }
+.osr-app .mission-room :is(h1, h2, strong) { color: var(--design-ink) !important; }
+.osr-app .mission-room p { color: #4b4c55 !important; }
+.osr-app .mission-room-link { padding: 6px 0; border: 0; background: transparent; color: #805a26; text-decoration: underline; }
+.mission-room header { text-align: center; }
+.osr-app .mission-room h1 { margin: 0; font-size: clamp(36px, 4vw, 64px); line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+.mission-room header p { margin: 10px 0; font-size: 19px; }
+.mission-room-status { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.mission-room-status span, .mission-room-error { padding: 7px 12px; border: 1px solid #a34a24; border-radius: 16px; background: #fff3e9; color: #743016 !important; }
+.mission-room-scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 360px) minmax(0, 1fr); align-items: center; justify-items: center; gap: 0 24px; }
+.mission-room-gauge { grid-column: 2; grid-row: 1; display: grid; width: 100%; place-items: center; }
+.mission-room-gauge .missions-home-progress { width: min(100%, 360px); }
+.mission-room-gauge .missions-home-progress strong { font-size: clamp(24px, 4vw, 52px); }
+.mission-room-agent { min-width: 0; text-align: center; }
+.mission-room-agent-1 { grid-column: 1; grid-row: 1; }
+.mission-room-agent-2 { grid-column: 3; grid-row: 1; }
+.mission-room-agent-3 { grid-column: 2; grid-row: 2; }
+.mission-room-agent [role="img"], .mission-room-unknown { --sphere-diameter: 112px !important; }
+.mission-room-unknown { display: inline-grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: #d3d0cd; color: #373737; font-size: 50px; }
+.osr-app .mission-room-agent h2 { margin: 8px 0 0; font-size: 28px; font-weight: 800; }
+.osr-app .mission-room-agent p { margin: 4px 0; font-size: 19px; line-height: 1.35; color: #32343b !important; overflow-wrap: anywhere; }
+.mission-room-loading { grid-column: 1 / -1; text-align: center; }
+.mission-room-more { grid-column: 1 / -1; font-weight: 700; }
+.mission-room-bottom { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-top: 8px; }
+.osr-app .mission-room-bottom h2 { font-size: 20px; }
+.mission-room-bottom ul { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; list-style: none; }
+.mission-room-bottom li, .osr-app .mission-room-conversation button { padding: 14px 20px; border: 0; border-radius: 30px; background: var(--design-bg); box-shadow: var(--design-shadow-raised); color: var(--design-ink); font-weight: 700; overflow-wrap: anywhere; }
+.mission-room-bottom li { font-size: 18px; }
+.mission-room-conversation p { max-width: 320px; font-size: 13px; }
+.mission-room-compose { display: flex; gap: 8px; padding: 12px; margin-top: 20px; border-radius: 30px; box-shadow: var(--design-shadow-raised); }
+.osr-app .mission-room .mission-room-compose input:disabled { min-width: 0; flex: 1; padding: 10px; border: 0; border-radius: 20px; background: #f3edeb !important; color: #65636a !important; box-shadow: none !important; }
+.osr-app .mission-room .mission-room-compose input::placeholder { color: #65636a !important; opacity: 1; }
+.osr-app .mission-room-compose button { border: 0; padding: 10px 18px; border-radius: 24px; color: #65636a !important; }
+@media (max-width: 700px) {
+  .osr-app .osr-content:has(.mission-room) { padding: 20px 14px 36px !important; }
+  .mission-room-scene { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mission-room-gauge { grid-column: 1 / -1; grid-row: 1; }
+  .mission-room-agent-1, .mission-room-agent-2, .mission-room-agent-3 { grid-column: auto; grid-row: auto; }
+  .mission-room-bottom { flex-direction: column; align-items: stretch; }
+}
