@@ -47,7 +47,17 @@
 .ref-icon-button { display: grid; width: 42px; padding: 9px; place-items: center; font-size: 22px; }
 .ref-icon-button svg, .ref-sidebar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ref-settings[aria-current="page"] { color: var(--design-gold-end); }
-.osr-app .ref-tenant select { max-width: 190px; background: var(--design-bg) !important; color: var(--design-ink) !important; }
+.osr-app .ref-tenant select {
+  max-width: 190px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--design-radius-pill);
+  background: var(--design-bg) !important;
+  color: var(--design-ink) !important;
+  box-shadow: var(--design-shadow-raised);
+  font-weight: 700;
+}
 .ref-notifications, .ref-more { position: relative; }
 .ref-more summary { display: grid; width: 42px; padding: 8px; place-items: center; list-style: none; }
 .ref-more summary::-webkit-details-marker { display: none; }
