@@ -9,6 +9,7 @@ export type Workspace = { id: string; name: string };
 export type Mission = {
   id: string; workspaceId: string; request: string; objective: string | null;
   lifecycle: MissionLifecycle; priority: "normal" | "high" | "urgent";
+  status?: "pending" | "running" | "awaiting_approval" | "succeeded" | "failed" | "cancelled";
   createdAt: string; dueAt: string | null;
 };
 export type MissionSnapshot = { mission: Mission; supervision: MissionSupervision };

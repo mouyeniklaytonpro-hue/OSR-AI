@@ -30,6 +30,18 @@ test("preview returns only fictional read data", async () => {
   );
   assert.equal(mission.status, 200);
   assert.equal((await mission.json()).tasks[0].status, "succeeded");
+  const list = await route.GET(new Request("http://localhost/api/missions?workspaceId=demo-workspace"), context("missions"));
+  const missions = await list.json();
+  assert.equal(missions.length, 3);
+  for (const item of missions) {
+    assert.match(item.objective, /Exemple fictif/);
+    const details = await route.GET(
+      new Request(`http://localhost/api/missions?workspaceId=demo-workspace&missionId=${item.id}&view=supervision`),
+      context("missions"),
+    );
+    assert.equal(details.status, 200);
+    assert.equal((await details.json()).mission.id, item.id);
+  }
 });
 
 test("preview blocks real and unknown API requests and every mutation", async () => {

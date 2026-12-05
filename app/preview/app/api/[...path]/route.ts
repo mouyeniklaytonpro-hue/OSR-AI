@@ -13,7 +13,18 @@ const task = {
   agent: { profileKey: "marketing-seo", name: "Alex" }, agentAvailable: true,
   agentPermissionsAvailable: false, dependencies: [], runs: [],
 };
-const supervision = { mission, tasks: [task], deliverables: [], readyTaskIds: [], issues: [] };
+const missions = [
+  mission,
+  { ...mission, id: "demo-mission-2", request: "Exemple fictif : préparer une étude", objective: "Exemple fictif : étude de marché", dueAt: "2026-12-10T10:00:00.000Z" },
+  { ...mission, id: "demo-mission-3", request: "Exemple fictif : organiser une formation", objective: "Exemple fictif : formation", dueAt: "2026-12-15T10:00:00.000Z" },
+];
+const tasks = [
+  [task,
+    { ...task, id: "demo-task-2", description: "Exemple fictif : préparer des contenus", status: "running", agent: { profileKey: "content-creative", name: "Lina" } },
+    { ...task, id: "demo-task-3", description: "Exemple fictif : analyser les résultats", status: "pending", agent: { profileKey: "sales-analytics", name: "Elena" } }],
+  [{ ...task, id: "demo-task-4", description: "Exemple fictif : étudier le marché", agent: { profileKey: "business-strategist", name: "Marcus" } }],
+  [{ ...task, id: "demo-task-5", description: "Exemple fictif : organiser une session", status: "running", agent: { profileKey: "training-executive", name: "Yanis" } }],
+];
 const blocked = () => NextResponse.json(
   { error: "Action indisponible : prévisualisation locale en lecture seule." },
   { status: 403, headers: { "Cache-Control": "no-store" } },
@@ -35,9 +46,10 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
   } else if (route === "missions" && url.searchParams.get("workspaceId") === workspaceId) {
     const id = url.searchParams.get("missionId");
     const view = url.searchParams.get("view");
-    if (!id && !view) data = [mission];
-    else if (id === missionId && view === "supervision") data = supervision;
-    else if (id === missionId && view === "deliverables") data = { deliverables: [] };
+    const index = missions.findIndex((item) => item.id === id);
+    if (!id && !view) data = missions;
+    else if (index >= 0 && view === "supervision") data = { mission: missions[index], tasks: tasks[index], deliverables: [], readyTaskIds: [], issues: [] };
+    else if (index >= 0 && view === "deliverables") data = { deliverables: [] };
     else return blocked();
   } else {
     return blocked();

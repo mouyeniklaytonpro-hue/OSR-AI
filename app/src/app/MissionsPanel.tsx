@@ -8,6 +8,7 @@ import type { MissionSupervision } from "@/lib/mission-supervision";
 import DeliverablesPanel from "./DeliverablesPanel";
 import { missionUrl, useMissionOverview, type Mission, type Workspace } from "./useMissionOverview";
 import MissionControl from "./MissionControl";
+import MissionsHome from "./MissionsHome";
 
 type Supervision = Omit<MissionSupervision, "mission">;
 type Capability = {
@@ -66,6 +67,7 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
   const [dependsOnTaskIds, setDependsOnTaskIds] = useState<string[]>([]);
   const [data, setData] = useState<{ supervision: Supervision; permissions: Permissions | null } | null>(null);
   const [creationOpen, setCreationOpen] = useState(false);
+  const [controlOpen, setControlOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +75,13 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
   const [revision, setRevision] = useState(0);
   const overview = useMissionOverview(workspaces, revision);
   const { missions, loading } = overview;
+
+  useEffect(() => {
+    if (!controlOpen || !selected) return;
+    const detail = document.getElementById("mission-detail");
+    detail?.focus({ preventScroll: true });
+    detail?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [controlOpen, selected]);
 
   useEffect(() => {
     if (!selected) return;
@@ -148,15 +157,24 @@ export default function MissionsPanel({ workspaces, canManage, onSelectAgent, pr
     setData(null);
     setDetailLoading(true);
     setSelected(mission);
-    const detail = document.getElementById("mission-detail");
-    detail?.focus({ preventScroll: true });
-    detail?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (controlOpen) {
+      const detail = document.getElementById("mission-detail");
+      detail?.focus({ preventScroll: true });
+      detail?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      setControlOpen(true);
+    }
   }
 
   const current = selected ? missions.find((mission) => mission.id === selected.id && mission.workspaceId === selected.workspaceId) ?? selected : null;
   const scope = current ? { workspaceId: current.workspaceId, missionId: current.id } : null;
   const editable = current && current.lifecycle !== "archived" && current.lifecycle !== "delivered";
+  if (!controlOpen) return <MissionsHome overview={overview} preview={preview} canManage={canManage} operationError={error}
+    onOpenControl={() => setControlOpen(true)} onChoose={choose}
+    onCreate={() => { setCreationOpen(true); setControlOpen(true); }} />;
+
   return <section className="osr-missions">
+    <button type="button" className="missions-home-back" onClick={() => setControlOpen(false)}>← Retour aux missions</button>
     <div className="osr-missions-heading">
       <div><span className="osr-command-eyebrow">PILOTAGE DE L’ACTIVITÉ</span><h2>Mission Control</h2>
         <p>Centre de commandement et de supervision des opérations OSR-AI.</p></div>
