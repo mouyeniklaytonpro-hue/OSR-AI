@@ -15,6 +15,7 @@ import TenantSetup from "./TenantSetup";
 import TenantAdministration from "./TenantAdministration";
 import { AgentSelector } from "./WorkspaceControlCenter";
 import ExecutiveOverview from "./ExecutiveOverview";
+import OverviewHome from "./OverviewHome";
 import OsrLogo from "./OsrLogo";
 import appPackage from "../../package.json";
 import AppHeader from "./AppHeader";
@@ -309,6 +310,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [floatingOpen, setFloatingOpen] = useState(false);
   const [agentDirectoryOpen, setAgentDirectoryOpen] = useState(false);
+  const [overviewDetailOpen, setOverviewDetailOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(
     null,
   );
@@ -687,7 +689,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
         onNavigate={setActive} onOpenConversation={() => setFloatingOpen(true)} onCloseMenu={() => setMenuOpen(false)} />
 
       <section
-        className={`osr-main${active === "Workspace" ? " is-workspace-main" : ""}${active === "AI Agents" && !agentDirectoryOpen ? " is-agent-gallery-main" : ""}`}
+        className={`osr-main${active === "Workspace" ? " is-workspace-main" : ""}${active === "AI Agents" && !agentDirectoryOpen ? " is-agent-gallery-main" : ""}${active === "Overview" && !overviewDetailOpen ? " is-overview-home-main" : ""}`}
         style={styles.main}
       >
         <header className="osr-header" style={styles.header}>
@@ -722,7 +724,8 @@ export default function Home({ preview = false }: { preview?: boolean }) {
           className={`osr-content${active === "Workspace" ? " is-workspace-content" : ""}`}
           style={styles.content}
         >
-          {active === "Overview" && (
+          {active === "Overview" && (overviewDetailOpen ? <>
+            <button type="button" className="overview-home-back" onClick={() => setOverviewDetailOpen(false)}>← Retour à la Vue d’ensemble</button>
             <ExecutiveOverview workspaces={appSession.workspaces} preview={preview} onSelectAgent={selectAgent}
               jarvisDraft={draftsByAgent.jarvis ?? ""}
               onJarvisDraftChange={(draft) => setDraftsByAgent((previous) => ({ ...previous, jarvis: draft }))}
@@ -730,7 +733,13 @@ export default function Home({ preview = false }: { preview?: boolean }) {
               jarvisSuggestions={agentWorkspacePresentation.jarvis.suggestions}
               onOpenMissions={() => setActive("Missions")}
               onOpenAgents={() => setActive("AI Agents")} />
-          )}
+          </> : <OverviewHome firstName={firstName} preview={preview}
+            jarvisDraft={draftsByAgent.jarvis ?? ""}
+            onJarvisDraftChange={(draft) => setDraftsByAgent((previous) => ({ ...previous, jarvis: draft }))}
+            onOpenJarvisDraft={openJarvisDraft}
+            onOpenMissions={() => setActive("Missions")}
+            onOpenAgents={() => setActive("AI Agents")}
+            onOpenDetail={() => setOverviewDetailOpen(true)} />)}
 
           {active === "AI Agents" && (agentDirectoryOpen ? <>
             <button type="button" className="agent-gallery-back" onClick={() => setAgentDirectoryOpen(false)}>← Retour aux agents IA</button>
