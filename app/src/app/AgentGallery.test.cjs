@@ -76,4 +76,8 @@ test("la prévisualisation ne déclenche pas de conversation réelle", () => {
   const discuss = elements(tree, (node) => node.type === "button" && node.props.className === "agent-gallery-discuss")[0];
   assert.equal(discuss.props.disabled, true);
   assert.match(renderToStaticMarkup(tree), /Conversation désactivée en prévisualisation/);
+  const skills = elements(tree, (node) => node.type === "ul" && node.props["aria-label"] === "Compétences de Alex")[0];
+  const icons = elements(skills, (node) => node.type === "path").map((node) => node.props.d);
+  assert.equal(icons.length, 3);
+  assert.equal(new Set(icons).size, 3);
 });

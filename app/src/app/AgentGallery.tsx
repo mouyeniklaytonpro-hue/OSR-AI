@@ -21,6 +21,12 @@ const agents = [
 
 type GalleryAgent = (typeof agents)[number];
 
+const skillIcons = [
+  <path key="campaign" d="M3 10v4h4l9 4V6l-9 4H3Zm4 4 1 5h3l-1-4M19 9l2-1M19 12h3M19 15l2 1" />,
+  <path key="search" d="M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 6 6" />,
+  <path key="share" d="M8 12 16 7M8 12l8 5M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm13-6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" />,
+];
+
 function isAvailableAgent(agent: GalleryAgent): agent is Extract<GalleryAgent, { id: AgentId }> {
   return agent.id in AGENT_PROFILES;
 }
@@ -73,7 +79,9 @@ export default function AgentGallery({ preview, onDiscuss, onOpenDirectory }: {
         <div className="agent-gallery-info">
           <p className="agent-gallery-description">{description(selected)}</p>
           <ul className="agent-gallery-skills" aria-label={`Compétences de ${visual.name}`}>
-            {selected.skills.map((skill) => <li key={skill}><span aria-hidden="true">✧</span>{skill}</li>)}
+            {selected.skills.map((skill, index) => <li key={skill}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{skillIcons[index]}</svg>{skill}
+            </li>)}
           </ul>
           <section className="agent-gallery-placeholder"><h3>Missions en cours</h3><p>Bientôt disponible</p></section>
           <section className="agent-gallery-placeholder"><h3>Dernière activité</h3><p>Bientôt disponible</p></section>
