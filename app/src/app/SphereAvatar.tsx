@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { agentVisualConfig, type VisualAgentId } from "../lib/agent-visual-config";
 import styles from "./SphereAvatar.module.css";
 
-type SphereSize = "xs" | "sm" | "md" | "lg" | "xl";
+type SphereSize = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
 const sizes: Record<SphereSize, number> = {
   xs: 32,
@@ -10,6 +10,7 @@ const sizes: Record<SphereSize, number> = {
   md: 72,
   lg: 112,
   xl: 176,
+  hero: 220,
 };
 
 export default function SphereAvatar({
@@ -41,6 +42,7 @@ export default function SphereAvatar({
         className={[
           styles.sphere,
           agentId === "jarvis" && styles.jarvis,
+          agentId === "jarvis" && size === "hero" && styles.jarvisHero,
           (agentId === "jarvis" || agentId === "kaito") && styles.light,
           glow && styles.glow,
           active && styles.active,

@@ -18,11 +18,6 @@
   padding: 0; border: 0; background: transparent; color: #806344; text-decoration: underline; cursor: pointer;
 }
 .overview-home-jarvis { display: grid; justify-items: center; gap: 5px; padding: 36px 0; text-align: center; }
-.overview-home-jarvis [role="img"] {
-  --sphere-diameter: clamp(220px, 20vw, 320px) !important;
-  box-shadow: inset 0 4px 14px rgb(255 255 255 / 75%), inset 0 -7px 18px rgb(0 0 0 / 8%),
-    0 0 0 12px rgb(255 255 255 / 40%), 0 0 65px rgb(240 171 28 / 48%) !important;
-}
 .overview-home-jarvis strong { margin-top: 20px; font-size: 42px; line-height: 1; }
 .overview-home-jarvis > span:last-child { color: #4b4c55; font-size: 19px; }
 .overview-home-card {
@@ -58,6 +53,10 @@
 .osr-app .overview-home-agent button { display: flex; align-items: center; gap: 20px; width: 100%; margin-top: 16px; padding: 0; border: 0; background: transparent; text-align: left; color: var(--design-ink); }
 .overview-home-agent button > span:nth-child(2) { display: grid; flex: 1; gap: 5px; }
 .overview-home-agent button strong { font-size: 26px; }
+.overview-home-roster ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+.overview-home-roster li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 700; }
+.overview-home-roster li > span:last-child { display: grid; gap: 2px; }
+.overview-home-roster li small { font-size: 12px; font-weight: 400; }
 @media (max-width: 1100px) {
   .overview-home-top { grid-template-columns: 1fr 1fr; }
   .overview-home-assistant { grid-column: 1 / -1; }

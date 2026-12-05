@@ -5,6 +5,9 @@ import { agentVisualConfig } from "@/lib/agent-visual-config";
 import SphereAvatar from "./SphereAvatar";
 import "./overview-home.css";
 
+const rosterIds = (Object.keys(agentVisualConfig) as Array<keyof typeof agentVisualConfig>)
+  .filter((id) => id !== "jarvis");
+
 export default function OverviewHome({
   firstName, preview, jarvisDraft, onJarvisDraftChange, onOpenJarvisDraft,
   onOpenMissions, onOpenAgents, onOpenDetail,
@@ -27,7 +30,7 @@ export default function OverviewHome({
         <button type="button" className="overview-home-detail-link" onClick={onOpenDetail}>Ouvrir la vue détaillée →</button>
       </div>
       <div className="overview-home-jarvis">
-        <SphereAvatar agentId="jarvis" size="xl" glow />
+        <SphereAvatar agentId="jarvis" size="hero" glow />
         <strong>Jarvis</strong><span>OSR-AI Core</span>
       </div>
       <section className="overview-home-card overview-home-assistant" aria-label="Jarvis Assistant">
@@ -63,14 +66,25 @@ export default function OverviewHome({
         <h2>Prochain rendez-vous <small>· {preview ? "Exemple" : "Bientôt"}</small></h2>
         {preview ? <p><strong>26 nov. · 09:30</strong><br />Réunion stratégie · Exemple fictif</p> : <p>Bientôt disponible</p>}
       </section>
-      <section className="overview-home-card overview-home-agent">
+      {preview ? <section className="overview-home-card overview-home-agent">
         <h2>Agent IA du jour <small>· Exemple</small></h2>
         <button type="button" onClick={onOpenAgents} aria-label="Découvrir les agents IA">
           <SphereAvatar agentId="sales-analytics" size="lg" glow />
           <span><strong>{agentVisualConfig["sales-analytics"].name}</strong><small>{agentVisualConfig["sales-analytics"].role}</small></span>
           <span aria-hidden="true">→</span>
         </button>
-      </section>
+      </section> : <section className="overview-home-card overview-home-roster">
+        <h2>Vos agents</h2>
+        <ul>
+          {rosterIds.map((id) => {
+            const agent = agentVisualConfig[id];
+            return <li key={id}>
+              <SphereAvatar agentId={id} size="xs" />
+              <span>{agent.name}{!agent.available && <small>Bientôt</small>}</span>
+            </li>;
+          })}
+        </ul>
+      </section>}
     </div>
   </section>;
 }

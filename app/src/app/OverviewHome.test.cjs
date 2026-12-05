@@ -49,8 +49,19 @@ test("les exemples sont identifiés et le chiffre d’affaires est masqué en r�
   assert.match(demo, /Réunion stratégie · Exemple fictif/);
   assert.doesNotMatch(real, /Chiffre d’affaires|12 840|Réunion stratégie/);
   assert.match(real, /Prochain rendez-vous <small>· Bientôt/);
-  assert.match(real, /Agent IA du jour <small>· Exemple/);
-  assert.doesNotMatch(real, /En ligne/);
+  assert.match(demo, /Agent IA du jour <small>· Exemple/);
+  assert.match(real, /Vos agents/);
+  assert.doesNotMatch(real, /Exemple|fictif|Agent IA du jour|En ligne/);
+  const tree = OverviewHome(props(false, []));
+  const roster = elements(tree, (node) => node.type === "section" && node.props.className?.includes("overview-home-roster"))[0];
+  const entries = elements(roster, (node) => node.type === "li");
+  assert.equal(entries.length, 9);
+  const rosterHtml = entries.map((entry) => renderToStaticMarkup(entry));
+  for (const [index, name] of ["Alex", "Lina", "Marcus", "Elena", "Yanis", "Darius", "Nisha", "Kaito", "Naomi"].entries()) {
+    assert.match(rosterHtml[index], new RegExp(name));
+    assert.equal(rosterHtml[index].includes("<small>Bientôt</small>"), index >= 5, name);
+    assert.match(rosterHtml[index], /<svg/);
+  }
 });
 
 test("les raccourcis et le brouillon utilisent les actions existantes", () => {

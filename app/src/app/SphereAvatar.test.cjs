@@ -59,6 +59,12 @@ test("Jarvis est plus grand que les autres agents à chaque taille", () => {
   }
 });
 
+test("seule la grande sphère Jarvis utilise le rendu héro", () => {
+  assert.match(render("jarvis", { size: "hero", glow: true }), /\bjarvisHero\b/);
+  assert.doesNotMatch(render("jarvis", { size: "xl", glow: true }), /\bjarvisHero\b/);
+  assert.doesNotMatch(render("marketing-seo", { size: "hero", glow: true }), /\bjarvisHero\b/);
+});
+
 test("les quatre agents Life Support sont marqués bientôt disponibles", () => {
   const unavailable = entries.filter(([, agent]) => !agent.available);
   assert.deepEqual(unavailable.map(([, agent]) => agent.name), ["Darius", "Nisha", "Kaito", "Naomi"]);
