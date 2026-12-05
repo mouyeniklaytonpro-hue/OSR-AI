@@ -1,4 +1,4 @@
-import Home from "../../src/app/page";
+import Home from "../../src/app/AppHome";
 
 export default function PreviewPage() {
   if (process.env.NODE_ENV !== "development") {
