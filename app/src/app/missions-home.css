@@ -1,0 +1,61 @@
+.osr-app.osr-refonte:has(.missions-home),
+.osr-app .osr-main:has(.missions-home),
+.osr-app .osr-content:has(.missions-home) { background: var(--design-bg) !important; }
+.osr-app .osr-main:has(.missions-home) > .osr-header { display: none !important; }
+.osr-app .osr-content:has(.missions-home) { padding: 28px 32px 48px !important; }
+.osr-app .missions-home { max-width: 1600px; margin: 0 auto; color: var(--design-ink); }
+.osr-app .missions-home :is(h1, h2, strong) { color: var(--design-ink) !important; }
+.osr-app .missions-home p { color: #4b4c55 !important; }
+.missions-home-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.osr-app .missions-home h1 { margin: 0; font-size: clamp(42px, 4vw, 58px); font-weight: 800; line-height: 1.1; }
+.missions-home-heading p { margin: 8px 0 0; font-size: 18px; }
+.missions-home-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.osr-app .missions-home :is(.missions-home-filters button, .missions-home-create) {
+  border: 0; border-radius: var(--design-radius-pill); padding: 12px 22px;
+  background: var(--design-bg); color: var(--design-ink); box-shadow: var(--design-shadow-raised); font-weight: 700;
+}
+.osr-app .missions-home .missions-home-filters button[aria-pressed="true"] { background: #171717; color: white; }
+.osr-app .missions-home .missions-home-create { background: #d98b0b; color: white; }
+.osr-app .missions-home-control, .osr-app .missions-home-back {
+  margin: 20px 0; padding: 0; border: 0; background: transparent; color: #805a26; text-decoration: underline;
+}
+.missions-home-featured { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(300px, 1.5fr) auto; align-items: center; gap: 32px; padding: 30px 0; }
+.missions-home-gauge { display: grid; place-items: center; }
+.missions-home-progress { display: grid; width: clamp(240px, 21vw, 320px); aspect-ratio: 1; place-items: center; position: relative; }
+.missions-home-progress > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke: #e6ddd6; stroke-width: 9; filter: drop-shadow(0 3px 4px rgb(143 96 45 / 24%)); }
+.missions-home-progress > svg circle + circle { stroke: url(#missions-progress-gold); stroke-linecap: round; }
+.missions-home-progress > span { display: grid; justify-items: center; gap: 12px; }
+.missions-home-progress strong { font-size: clamp(38px, 4vw, 52px); }
+.osr-app .missions-home-featured h2 { margin: 0; font-size: clamp(28px, 3vw, 44px); font-weight: 800; overflow-wrap: anywhere; }
+.missions-home-featured-info > p { margin: 8px 0 20px; }
+.missions-home-agents { display: flex; flex-wrap: wrap; gap: 14px; }
+.missions-home-agent { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; }
+.missions-home-featured-info .missions-home-agents { gap: clamp(20px, 3vw, 48px); }
+.missions-home-featured-info .missions-home-agent { flex-direction: column; font-size: clamp(20px, 2vw, 28px); }
+.missions-home-featured-info .missions-home-agent [role="img"] { --sphere-diameter: clamp(76px, 7vw, 104px) !important; }
+.osr-app .missions-home-ready { display: block; margin-top: 5px; color: #4b4c55 !important; font-size: 12px; }
+.osr-app .missions-home-featured > button, .osr-app .missions-home-row > button {
+  border: 0; padding: 8px 0; background: transparent; color: var(--design-ink); font-weight: 700; text-align: left;
+}
+.missions-home-alerts { padding: 16px; border: 1px solid #d6aa73; border-radius: 16px; }
+.osr-app .missions-home-alerts h2, .osr-app .missions-home-others h2 { margin: 0 0 12px; font-size: 22px; }
+.missions-home-alerts > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.missions-home-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.osr-app .missions-home-badges button, .osr-app .missions-home-error button {
+  border: 1px solid #a34a24; border-radius: 20px; padding: 5px 9px; background: #fff3e9; color: #743016; font-size: 12px; font-weight: 700;
+}
+.osr-app .missions-home-error { padding: 12px; border: 1px solid #a34a24; border-radius: 12px; color: #743016 !important; }
+.missions-home-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid #ded5d2; }
+.missions-home-row .missions-home-badges { grid-column: 1 / -1; }
+.missions-home-row .missions-home-badges:empty { display: none; }
+.missions-home-empty { padding: 32px; border-radius: 20px; background: var(--design-bg); box-shadow: var(--design-shadow-raised); }
+.osr-app .missions-home-note { margin-top: 30px; font-size: 13px; }
+@media (max-width: 900px) {
+  .missions-home-featured { grid-template-columns: 1fr; justify-items: start; gap: 20px; }
+  .missions-home-gauge { justify-self: center; }
+  .missions-home-row { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .osr-app .osr-content:has(.missions-home) { padding: 20px 14px 36px !important; }
+  .missions-home-row { grid-template-columns: 1fr; gap: 8px; }
+}

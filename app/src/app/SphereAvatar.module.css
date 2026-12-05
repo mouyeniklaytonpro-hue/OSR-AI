@@ -85,7 +85,7 @@
 
 .jarvisHero .symbol {
   stroke: white;
-  filter: drop-shadow(0 1px 3px rgb(93 68 42 / 90%)) drop-shadow(0 0 7px rgb(255 226 180 / 80%));
+  filter: drop-shadow(0 1px 2px rgb(65 45 27 / 100%)) drop-shadow(0 0 2px rgb(65 45 27 / 90%)) drop-shadow(0 0 7px rgb(255 226 180 / 80%));
 }
 
 .label {
