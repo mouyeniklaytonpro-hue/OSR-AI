@@ -602,7 +602,6 @@ export const AGENT_PROFILES: Record<AgentId, AgentProfile> = {
       "Coordination, délégation et suivi des missions multi-agents",
       "Briefings, rapports exécutifs et synthèse des décisions disponibles",
     ],
-    availabilityLabel: "Configuration requise",
     collaborators: [
       { agentId: "marketing-seo", scope: "missions marketing" },
       { agentId: "content-creative", scope: "missions créatives" },

@@ -22,6 +22,7 @@ import AppSidebar from "./AppSidebar";
 import FloatingJarvis from "./FloatingJarvis";
 import "./app-shell.css";
 import AgentDirectory, { type AgentDirectoryIdentity } from "./AgentDirectory";
+import AgentGallery from "./AgentGallery";
 import MissionsPanel from "./MissionsPanel";
 import AgentWidgets from "./AgentWidgets";
 import GoogleIntegrations from "./GoogleIntegrations";
@@ -307,6 +308,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [floatingOpen, setFloatingOpen] = useState(false);
+  const [agentDirectoryOpen, setAgentDirectoryOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(
     null,
   );
@@ -678,14 +680,14 @@ export default function Home({ preview = false }: { preview?: boolean }) {
         userName={userDisplayName} userInitials={userInitials} formatRole={formatRole} preview={preview}
         notificationsOpen={notificationsOpen} onToggleNotifications={() => setNotificationsOpen((open) => !open)}
         menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)}
-        agentCount={preview ? previewAgents.agents.length : AGENT_IDS.length} version={appPackage.version}
+        agentCount={previewAgents.agents.length} version={appPackage.version}
         legacyItems={navItems.filter((item) => item === "Departments" || item === "Analytics")
           .map((item) => ({ view: item, label: navLabels[item], icon: navIcons[item] }))} />
       <AppSidebar active={active} menuOpen={menuOpen}
         onNavigate={setActive} onOpenConversation={() => setFloatingOpen(true)} onCloseMenu={() => setMenuOpen(false)} />
 
       <section
-        className={`osr-main${active === "Workspace" ? " is-workspace-main" : ""}`}
+        className={`osr-main${active === "Workspace" ? " is-workspace-main" : ""}${active === "AI Agents" && !agentDirectoryOpen ? " is-agent-gallery-main" : ""}`}
         style={styles.main}
       >
         <header className="osr-header" style={styles.header}>
@@ -730,7 +732,8 @@ export default function Home({ preview = false }: { preview?: boolean }) {
               onOpenAgents={() => setActive("AI Agents")} />
           )}
 
-          {active === "AI Agents" && (
+          {active === "AI Agents" && (agentDirectoryOpen ? <>
+            <button type="button" className="agent-gallery-back" onClick={() => setAgentDirectoryOpen(false)}>← Retour aux agents IA</button>
             <AgentDirectory
               workspaces={appSession.workspaces}
               preview={preview}
@@ -744,7 +747,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
                 setDraftsByAgent((previous) => ({ ...previous, [agentId]: draft }))
               }
             />
-          )}
+          </> : <AgentGallery preview={preview} onDiscuss={selectAgent} onOpenDirectory={() => setAgentDirectoryOpen(true)} />)}
 
           {active === "Departments" && (
             preview ? <PreviewDepartments /> : <DepartmentsPresentation onAgent={selectAgent} onNavigate={() => setActive("Missions")} />

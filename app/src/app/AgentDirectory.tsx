@@ -173,10 +173,10 @@ function DirectoryCard({
           <span className="osr-directory-specialty">{identity.specialty}</span>
           <h2>{identity.name}</h2>
           <p className="osr-directory-role">{identity.role}</p>
-          <span className={`osr-directory-status${profile.availabilityLabel ? " is-config-required" : ""}`}>
+          {agentId !== "jarvis" && <span className={`osr-directory-status${profile.availabilityLabel ? " is-config-required" : ""}`}>
             <span aria-hidden="true" />
             {status}
-          </span>
+          </span>}
         </div>
       </div>
       <p className="osr-directory-summary">{identity.summary}</p>
@@ -284,10 +284,10 @@ function AgentDetail({
           <span className="osr-directory-specialty">{identity.specialty}</span>
           <h2>{identity.name}</h2>
           <p>{identity.role}</p>
-          <span className={`osr-directory-status${profile.availabilityLabel ? " is-config-required" : ""}`}>
+          {agentId !== "jarvis" && <span className={`osr-directory-status${profile.availabilityLabel ? " is-config-required" : ""}`}>
             <span aria-hidden="true" />
             {profile.availabilityLabel ?? "Disponibilité non mesurée"}
-          </span>
+          </span>}
         </div>
         <div className="osr-agent-detail-actions">
           <button type="button" onClick={() => onOpenWorkspace(agentId, identity)}>
@@ -549,7 +549,7 @@ export default function AgentDirectory({
           <h1>Agents IA</h1>
           <p>Vos experts IA spécialisés, disponibles pour exécuter, analyser et accélérer vos projets.</p>
           <span className="osr-agent-browser-availability">
-            Disponibilité non mesurée <span>·</span> Jarvis : configuration requise
+            Disponibilité non mesurée
           </span>
         </div>
         <div className="osr-agent-browser-header-actions">
@@ -632,10 +632,10 @@ export default function AgentDirectory({
               <span className="osr-agent-directory-heading-label">{currentIdentity.specialty}</span>
               <h2>{currentIdentity.name}</h2>
               <p>{currentIdentity.role}</p>
-              <span className={`osr-directory-status${AGENT_PROFILES[selectedAgent].availabilityLabel ? " is-config-required" : ""}`}>
+              {selectedAgent !== "jarvis" && <span className={`osr-directory-status${AGENT_PROFILES[selectedAgent].availabilityLabel ? " is-config-required" : ""}`}>
                 <span aria-hidden="true" />
                 {AGENT_PROFILES[selectedAgent].availabilityLabel ?? "Disponibilité non mesurée"}
-              </span>
+              </span>}
             </div>
           </header>
           <p className="osr-agent-browser-detail-summary">{currentIdentity.summary}</p>
