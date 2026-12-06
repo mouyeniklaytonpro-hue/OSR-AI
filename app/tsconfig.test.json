@@ -16,6 +16,7 @@
     "types": ["node"]
   },
   "include": [
+    "src/test-css.d.ts",
     "src/lib/google-crypto.test.ts",
     "src/lib/google-workspace.test.ts",
     "src/lib/agent-execution-identity.test.ts",
