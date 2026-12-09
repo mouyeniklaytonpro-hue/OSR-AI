@@ -1,10 +1,14 @@
 {
   "version": 2,
   "allowedTargetIds": {
-    "development": [],
+    "development": [
+      "dbt_fe345f3db3945bae220acfc67ea9f3fbfef8feb2719cbe56ab0a59594fd50a67"
+    ],
     "destructiveTest": [],
     "destructiveTestAdmin": [],
-    "migration": []
+    "migration": [
+      "dbt_ef50ce8a70df2f1fc47e999b8e270ce09cb95ade570d500c1a4ac86ef10ef7b0"
+    ]
   },
   "blockedTargets": [
     {
