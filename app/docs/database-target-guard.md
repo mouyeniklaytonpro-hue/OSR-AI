@@ -1,11 +1,15 @@
 # Database target guard
 
-The current Neon `neondb` endpoint is shared by development and production and
-uses the privileged `neondb_owner` role for both application and migration
-connections. It is not safe for destructive PostgreSQL tests or migrations.
-The checked-in target policy therefore has no allowed targets and explicitly
-blocks the known Neon production identity. Do not add a production target to
-the allowlist.
+The target policy currently allows one development application target and one
+migration target. Both destructive-test lists remain empty. The known Neon
+production identity is explicitly blocked, even if it is added to an allowlist.
+Do not add production targets to any allowlist.
+
+Authorization identifies a connection tuple; it does not prove that the
+database is physically independent of production or that the role has suitable
+privileges. Independently verify the target, table ownership, role attributes,
+and inherited privileges before migrations or connected tests. Reserve the
+owner role for migrations and use a separate, restricted application role.
 
 ## What the guard checks
 
@@ -23,15 +27,18 @@ is listed in the matching usage section of
 separate `destructiveTestAdmin` list. The known production identity is denied
 even if its ID is accidentally added to an allowlist.
 
-Tests read only `TEST_DATABASE_URL`. They never fall back to `DATABASE_URL` or
-`DATABASE_MIGRATION_URL`. Every PostgreSQL integration test validates its
-target during module initialization, before opening a client or executing SQL.
-The optional `TEST_E4_ADMIN_DATABASE_URL` receives the same validation before
-any test operation.
+Tests select their database through `TEST_DATABASE_URL`. They never fall back
+to `DATABASE_URL` or `DATABASE_MIGRATION_URL`. PostgreSQL integration tests
+validate their target before opening a client or executing SQL. Some also set
+`DATABASE_URL` to the test target internally; calls through `getDatabase()`
+then require that target to be authorized for `development` as well. The
+optional `TEST_E4_ADMIN_DATABASE_URL` has its own authorization check. For HTTP
+tests, separately verify the database used by the local server: the test
+client's guard does not validate the server's environment.
 
 The `dev` and `start` package commands validate `DATABASE_URL` before starting
-the application server. They remain blocked until an independently verified
-runtime target is explicitly approved.
+the application server. An independently verified runtime target must be
+explicitly approved.
 
 The `db:generate`, `db:check`, and `db:migrate` package commands pass through a
 wrapper that rejects alternate configuration, URL, schema, dialect, and
@@ -48,8 +55,9 @@ Compiled tests are emitted to a clean, dedicated `build-tests/` directory by
 `scripts/compile-tests.mjs`; placing it directly under the app root preserves
 the compiled tests' relative import path to the guard. The previous cache
 directory is not reused. Worker artifacts are built to `build-worker/`,
-fingerprinted, and worker entry points refuse to run if their sources have
-changed since compilation.
+fingerprinted, and the guarded worker launcher refuses to run them if their
+sources have changed since compilation. Direct execution of old compiled
+worker or Next artifacts can bypass current checks; do not execute them.
 
 ## Preparing isolated targets
 
@@ -79,9 +87,6 @@ changed since compilation.
    `npm run test:identity:db` fail before compilation or SQL if the variable is
    missing or unauthorized.
 
-Until Neon development and production are separated, all Neon targets remain
-unapproved by default, the known `neondb_owner` production identity is blocked,
-and production migrations, PostgreSQL tests, worker execution, and real
-integrations remain prohibited. The guard is a local defense in depth; it does
-not make the current shared production database safe or replace deployment
-controls.
+The known `neondb_owner` production identity remains blocked. The guard is a
+local defense in depth, not a substitute for database privilege separation,
+independently verified targets, or deployment controls.
